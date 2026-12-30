@@ -2,7 +2,7 @@ import type { Summary } from './api'
 import { addMonths, monthName, monthOf, periodName, today } from './dates'
 import type { Failure } from './hooks'
 import { formatCents } from './money'
-import { Notice } from './ui'
+import { Chevron, Notice, Segments } from './ui'
 
 interface Props {
   /** The month in view, also while the whole year is shown. */
@@ -32,26 +32,19 @@ export function Spending({ month, period, yearly, data, failure, stale, retry, o
       <div className="mt-4 flex items-center justify-between gap-2">
         <div className="-ml-3 flex min-w-0 items-center">
           <button type="button" className={arrow} aria-label={`${unit} anterior`} onClick={() => onMonth(addMonths(month, -step))}>
-            <Chevron left />
+            <Chevron to="left" />
           </button>
           <h2 className="truncate text-lg font-semibold">{periodName(period)}</h2>
           <button type="button" className={arrow} aria-label={`${unit} seguinte`} onClick={() => onMonth(addMonths(month, step))}>
-            <Chevron />
+            <Chevron to="right" />
           </button>
         </div>
-        <div role="group" aria-label="Período" className="flex shrink-0 rounded-lg bg-line p-1">
-          {[false, true].map((value) => (
-            <button
-              key={String(value)}
-              type="button"
-              aria-pressed={yearly === value}
-              onClick={() => onYearly(value)}
-              className={`min-h-10 rounded-md px-3.5 ${focus} ${yearly === value ? 'bg-paper font-semibold' : 'text-soft'}`}
-            >
-              {value ? 'Ano' : 'Mês'}
-            </button>
-          ))}
-        </div>
+        <Segments
+          label="Período"
+          value={yearly ? 'ano' : 'mes'}
+          options={[{ value: 'mes', label: 'Mês' }, { value: 'ano', label: 'Ano' }]}
+          onChange={(v) => onYearly(v === 'ano')}
+        />
       </div>
 
       {failure && <Notice failure={failure} onRetry={retry} />}
@@ -154,13 +147,5 @@ function Months({ year, months, onOpen }: { year: string; months: number[]; onOp
         })}
       </ul>
     </>
-  )
-}
-
-function Chevron({ left = false }: { left?: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className={`size-6 ${left ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m9 5 7 7-7 7" />
-    </svg>
   )
 }

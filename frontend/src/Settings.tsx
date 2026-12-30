@@ -1,0 +1,243 @@
+import { useState, type FormEvent } from 'react'
+import {
+  createCategory, deleteCategory, mergeCategory, orderCategories, updateCategory,
+  type Category, type Me,
+} from './api'
+import { explain } from './errors'
+import { byGroup, moveCategory, moveGroup } from './groups'
+import { focusRing, mainButton, plainButton, textInput } from './styles'
+import { Chevron, Segments, Sheet } from './ui'
+
+type Kind = Category['kind']
+
+interface Props {
+  me: Me
+  categories: Category[]
+  onChanged: () => void
+}
+
+export function Settings({ me, categories, onChanged }: Props) {
+  const [kind, setKind] = useState<Kind>('expense')
+  const [open, setOpen] = useState<Category | 'new'>()
+  const [sorting, setSorting] = useState(false)
+  // The new order, shown at once while it is being saved.
+  const [draft, setDraft] = useState<Category[]>()
+  const [error, setError] = useState('')
+
+  const all = draft ?? categories.filter((c) => c.kind === kind)
+  const shown = all.filter((c) => !c.hidden)
+  const hidden = all.filter((c) => c.hidden)
+
+  const reorder = async (next: Category[]) => {
+    setDraft([...next, ...hidden])
+    setError('')
+    try {
+      await orderCategories([...next, ...hidden].map((c) => c.id))
+      onChanged()
+    } catch (e) {
+      setDraft(undefined)
+      setError(explain(e))
+    }
+  }
+  const finish = () => { setSorting(false); setDraft(undefined) }
+
+  const mover = (name: string, move: (by: 1 | -1) => Category[], first: boolean, last: boolean) => (
+    <span className="flex shrink-0">
+      <button type="button" disabled={first} aria-label={`Subir ${name}`} onClick={() => reorder(move(-1))} className={`grid size-11 place-items-center rounded-lg active:bg-line disabled:opacity-25 ${focusRing}`}><Chevron to="up" /></button>
+      <button type="button" disabled={last} aria-label={`Descer ${name}`} onClick={() => reorder(move(1))} className={`grid size-11 place-items-center rounded-lg active:bg-line disabled:opacity-25 ${focusRing}`}><Chevron to="down" /></button>
+    </span>
+  )
+
+  const row = (c: Category) => (
+    <li key={c.id}>
+      <button type="button" onClick={() => setOpen(c)} className={`flex min-h-12 w-full items-center justify-between gap-3 text-left active:bg-line ${focusRing}`}>
+        <span className="min-w-0 truncate">{c.name}</span>
+        <span className="text-soft"><Chevron to="right" /></span>
+      </button>
+    </li>
+  )
+
+  const groups = byGroup(shown)
+  return (
+    <main className="mx-auto max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
+      <h1 className="text-2xl font-bold">Definições</h1>
+      <h2 className="mt-5 mb-2 text-lg font-semibold">Categorias</h2>
+      <Segments
+        label="Tipo de categoria"
+        value={kind}
+        options={[{ value: 'expense', label: 'Despesas' }, { value: 'income', label: 'Rendimentos' }]}
+        onChange={(k) => { finish(); setKind(k) }}
+      />
+      <div className="mt-3 flex gap-2">
+        {sorting
+          ? <button type="button" onClick={finish} className={`flex-1 ${mainButton}`}>Concluir</button>
+          : (
+            <>
+              <button type="button" onClick={() => setOpen('new')} className={`flex-1 ${plainButton}`}>Nova categoria</button>
+              <button type="button" onClick={() => setSorting(true)} className={`flex-1 ${plainButton}`}>Ordenar</button>
+            </>
+          )}
+      </div>
+      {error && <p role="alert" className="mt-3 font-medium text-alert">{error}</p>}
+
+      {groups.map((g, gi) => (
+        <section key={g.name} className="mt-6">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="min-w-0 truncate font-semibold text-soft">{g.name}</h3>
+            {sorting && mover(`grupo ${g.name}`, (by) => moveGroup(shown, g.name, by), gi === 0, gi === groups.length - 1)}
+          </div>
+          <ul className="divide-y divide-line">
+            {g.items.map((c, i) => sorting
+              ? (
+                <li key={c.id} className="flex min-h-12 items-center justify-between gap-3">
+                  <span className="min-w-0 truncate">{c.name}</span>
+                  {mover(c.name, (by) => moveCategory(shown, c.id, by), i === 0, i === g.items.length - 1)}
+                </li>
+              )
+              : row(c))}
+          </ul>
+        </section>
+      ))}
+      {hidden.length > 0 && !sorting && (
+        <section className="mt-6">
+          <h3 className="font-semibold text-soft">Escondidas</h3>
+          <ul className="divide-y divide-line text-soft">{hidden.map(row)}</ul>
+        </section>
+      )}
+      <p className="mt-10 text-sm text-soft">Entraste como {me.email}</p>
+
+      {open && (
+        <CategorySheet
+          key={open === 'new' ? 'new' : open.id}
+          category={open === 'new' ? undefined : open}
+          kind={kind}
+          siblings={categories.filter((c) => c.kind === kind)}
+          onClose={() => setOpen(undefined)}
+          onChanged={() => { setOpen(undefined); setDraft(undefined); onChanged() }}
+        />
+      )}
+    </main>
+  )
+}
+
+const NEW_GROUP = '\n'
+
+function CategorySheet({ category, kind, siblings, onClose, onChanged }: {
+  category?: Category
+  kind: Kind
+  siblings: Category[]
+  onClose: () => void
+  onChanged: () => void
+}) {
+  const groups = byGroup(siblings).map((g) => g.name)
+  const [name, setName] = useState(category?.name ?? '')
+  const [group, setGroup] = useState(category?.group_name ?? groups[0] ?? NEW_GROUP)
+  const [newGroup, setNewGroup] = useState('')
+  const [into, setInto] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const run = async (action: () => Promise<unknown>) => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await action()
+      onChanged()
+    } catch (e) {
+      setError(explain(e))
+      setBusy(false)
+    }
+  }
+
+  const save = (e: FormEvent) => {
+    e.preventDefault()
+    const group_name = (group === NEW_GROUP ? newGroup : group).trim()
+    if (!name.trim()) return setError('Escreve o nome da categoria.')
+    if (!group_name) return setError('Escreve o nome do grupo.')
+    run(() => category
+      ? updateCategory(category.id, { name, group_name, hidden: category.hidden })
+      : createCategory({ kind, name, group_name }))
+  }
+
+  const merge = () => {
+    const target = siblings.find((c) => String(c.id) === into)
+    if (!category || !target) return setError('Escolhe a categoria que fica.')
+    if (confirm(`Juntar "${category.name}" a "${target.name}"? Registos que mudam: ${category.used}. "${category.name}" desaparece e não dá para desfazer.`)) {
+      run(() => mergeCategory(category.id, target.id))
+    }
+  }
+
+  return (
+    <Sheet title={category ? category.name : 'Nova categoria'} onClose={onClose}>
+      <form onSubmit={save} noValidate>
+        <label className="block">
+          <span className="text-sm text-soft">Nome</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="off" className={textInput} />
+        </label>
+        <label className="mt-3 block">
+          <span className="text-sm text-soft">Grupo</span>
+          <select value={group} onChange={(e) => setGroup(e.target.value)} className={textInput}>
+            {groups.map((g) => <option key={g} value={g}>{g}</option>)}
+            <option value={NEW_GROUP}>Novo grupo…</option>
+          </select>
+        </label>
+        {group === NEW_GROUP && (
+          <label className="mt-3 block">
+            <span className="text-sm text-soft">Nome do novo grupo</span>
+            <input value={newGroup} onChange={(e) => setNewGroup(e.target.value)} maxLength={40} autoComplete="off" className={textInput} />
+          </label>
+        )}
+        {error && <p role="alert" className="mt-3 font-medium text-alert">{error}</p>}
+        <button type="submit" disabled={busy} className={`mt-4 w-full ${mainButton}`}>
+          {category ? 'Guardar alterações' : 'Criar categoria'}
+        </button>
+      </form>
+
+      {category && (
+        <>
+          {siblings.length > 1 && (
+            <div className="mt-6 border-t border-line pt-4">
+              <h3 className="font-semibold">Juntar a outra categoria</h3>
+              <p className="text-sm text-soft">
+                {category.used === 0 ? 'Ainda não tem registos.' : `Registos que passam para a outra: ${category.used}.`}
+              </p>
+              <div className="mt-2 flex gap-2">
+                <select aria-label="Categoria que fica" value={into} onChange={(e) => setInto(e.target.value)} className={textInput}>
+                  <option value="">Escolher</option>
+                  {siblings.filter((c) => c.id !== category.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                <button type="button" disabled={busy} onClick={merge} className={plainButton}>Juntar</button>
+              </div>
+            </div>
+          )}
+          <div className="mt-6 flex gap-2 border-t border-line pt-4">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => run(() => updateCategory(category.id, {
+                name: category.name, group_name: category.group_name, hidden: !category.hidden,
+              }))}
+              className={`flex-1 ${plainButton}`}
+            >
+              {category.hidden ? 'Mostrar' : 'Esconder'}
+            </button>
+            {category.used === 0 && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => confirm(`Apagar "${category.name}"?`) && run(() => deleteCategory(category.id))}
+                className={`flex-1 text-alert ${plainButton}`}
+              >
+                Apagar
+              </button>
+            )}
+          </div>
+          {!category.hidden && (
+            <p className="mt-2 text-sm text-soft">Escondida, deixa de aparecer ao registar. O que já registaste mantém-se.</p>
+          )}
+        </>
+      )}
+    </Sheet>
+  )
+}

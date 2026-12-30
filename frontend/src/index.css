@@ -9,6 +9,7 @@
   --color-soft: var(--soft);
   --color-line: var(--line);
   --color-bar: var(--bar);
+  --color-alert: var(--alert);
 }
 
 :root {
@@ -19,6 +20,7 @@
   --line: #d3dbd3;
   /* Coin gold, darkened to stand out on light paper. */
   --bar: #b07c08;
+  --alert: #a5341f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -28,6 +30,7 @@
     --soft: #a3b5ab;
     --line: #28443b;
     --bar: #c08c0c;
+    --alert: #ff9d88;
   }
 }
 
@@ -43,8 +46,13 @@ body {
 }
 
 /* The form is dark in both themes, but phone and desktop menus follow their own colours. */
-select option,
-select optgroup {
+form.on-green option,
+form.on-green optgroup {
   background: #12372f;
   color: white;
+}
+
+option {
+  background: var(--paper);
+  color: var(--ink);
 }

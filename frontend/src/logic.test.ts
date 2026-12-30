@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addMonths, dayName, monthName } from './dates'
+import { byGroup, moveCategory, moveGroup } from './groups'
 import { centsToInput, parseAmount } from './money'
 import { bestMatch, matches } from './suggest'
 
@@ -42,5 +43,21 @@ describe('suggestions', () => {
     expect(bestMatch('continente Colombo', all)).toBe(all[0])
     expect(bestMatch('FARMACIA', all)).toBe(all[1])
     expect(bestMatch('Contabilista', all)).toBeUndefined()
+  })
+})
+
+describe('category order', () => {
+  const c = (id: number, group_name: string) =>
+    ({ id, group_name, name: String(id), kind: 'expense' as const, hidden: false, used: 0 })
+  const all = [c(1, 'A'), c(2, 'B'), c(3, 'A'), c(4, 'C')]
+  const ids = (list: { id: number }[]) => list.map((x) => x.id)
+  it('groups by first appearance', () => expect(byGroup(all).map((g) => ids(g.items))).toEqual([[1, 3], [2], [4]]))
+  it('moves groups', () => {
+    expect(ids(moveGroup(all, 'B', -1))).toEqual([2, 1, 3, 4])
+    expect(ids(moveGroup(all, 'A', -1))).toEqual([1, 3, 2, 4])
+  })
+  it('moves a category only inside its group', () => {
+    expect(ids(moveCategory(all, 3, -1))).toEqual([3, 1, 2, 4])
+    expect(ids(moveCategory(all, 3, 1))).toEqual([1, 3, 2, 4])
   })
 })

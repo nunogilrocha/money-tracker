@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { saveExpense, type Account, type Category, type Expense, type Suggestion } from './api'
 import { today } from './dates'
-import { failureOf } from './hooks'
+import { explain } from './errors'
 import { centsToInput, parseAmount } from './money'
 import { bestMatch, matches } from './suggest'
 
@@ -36,7 +36,7 @@ export function ExpenseForm({ accounts, categories, suggestions, expense, onSave
   const suggested = bestMatch(description, suggestions)
   const categoryId = category || String(suggested?.category_id ?? '')
   const accountId = account || String(suggested?.account_id ?? accounts[0]?.id ?? '')
-  const expenseCategories = categories.filter((c) => c.kind === 'expense')
+  const expenseCategories = categories.filter((c) => c.kind === 'expense' && !c.hidden)
   const groups = [...new Set(expenseCategories.map((c) => c.group_name))]
   // An old expense may use a category or account that is now hidden.
   const oldCategory = expense && !expenseCategories.some((c) => c.id === expense.category_id)
@@ -73,16 +73,14 @@ export function ExpenseForm({ accounts, categories, suggestions, expense, onSave
       }
       onSaved(saved)
     } catch (err) {
-      setError(failureOf(err) === 'login'
-        ? 'A tua sessão terminou. Abre a app outra vez para entrar.'
-        : 'Não ficou guardada. Verifica a ligação e tenta outra vez.')
+      setError(explain(err))
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <form onSubmit={submit} noValidate className="text-white [color-scheme:dark]">
+    <form onSubmit={submit} noValidate className="on-green text-white [color-scheme:dark]">
       <label className="flex items-baseline gap-2 border-b-2 border-white/25 focus-within:border-coin">
         <span className="sr-only">Valor em euros</span>
         <input

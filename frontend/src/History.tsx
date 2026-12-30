@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { deleteExpense, type Account, type Category, type Expense, type ExpensePage } from './api'
 import { dayName, periodName } from './dates'
 import { ExpenseForm } from './ExpenseForm'
 import { useApi } from './hooks'
 import { formatCents } from './money'
-import { Notice } from './ui'
+import { Notice, Sheet } from './ui'
 
 const PAGE = 60
 
@@ -120,10 +120,7 @@ function EditDialog({ expense, accounts, categories, onClose, onChanged }: {
   onClose: () => void
   onChanged: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const [failed, setFailed] = useState(false)
-
-  useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal() }, [])
 
   const remove = async () => {
     if (!confirm(`Apagar "${expense.description || expense.category}", ${formatCents(expense.amount_cents)}?`)) return
@@ -136,19 +133,10 @@ function EditDialog({ expense, accounts, categories, onClose, onChanged }: {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      onClose={onClose}
-      aria-labelledby="edit-title"
-      className="mx-auto mt-auto mb-0 max-h-dvh w-full max-w-xl overflow-y-auto rounded-t-2xl bg-note px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] text-white backdrop:bg-black/60 sm:my-auto sm:rounded-2xl"
-    >
-      <div className="mb-2 flex items-center justify-between">
-        <h2 id="edit-title" className="text-lg font-semibold">Editar despesa</h2>
-        <button type="button" onClick={() => dialog.current?.close()} className="min-h-11 px-2 underline underline-offset-4">Fechar</button>
-      </div>
+    <Sheet title="Editar despesa" green onClose={onClose}>
       <ExpenseForm expense={expense} accounts={accounts} categories={categories} suggestions={[]} onSaved={onChanged} />
       <button type="button" onClick={remove} className="mt-2 min-h-12 w-full font-semibold text-[#ffb4a6]">Apagar despesa</button>
       {failed && <p role="alert" className="text-center text-[#ffd98a]">Não foi apagada. Verifica a ligação e tenta outra vez.</p>}
-    </dialog>
+    </Sheet>
   )
 }

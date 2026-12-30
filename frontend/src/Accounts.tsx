@@ -1,7 +1,7 @@
-import type { Account, Me } from './api'
+import type { Account } from './api'
 import { formatCents } from './money'
 
-export function Accounts({ accounts, me }: { accounts: Account[]; me: Me }) {
+export function Accounts({ accounts }: { accounts: Account[] }) {
   // Meal card money is left out of the total: it cannot pay for everything.
   const total = accounts
     .filter((a) => a.type !== 'meal_card')
@@ -24,7 +24,6 @@ export function Accounts({ accounts, me }: { accounts: Account[]; me: Me }) {
           <span className="tabular-nums">{formatCents(total)}</span>
         </li>
       </ul>
-      <p className="mt-8 text-sm text-soft">Entraste como {me.email}</p>
     </main>
   )
 }

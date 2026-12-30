@@ -5,12 +5,14 @@ import { monthOf, today } from './dates'
 import { History } from './History'
 import { Home } from './Home'
 import { useApi, useRoute } from './hooks'
+import { Settings } from './Settings'
 import { Notice } from './ui'
 
 const TABS = [
-  { page: '', label: 'Início' },
-  { page: 'historico', label: 'Histórico' },
-  { page: 'contas', label: 'Contas' },
+  { page: '', label: 'Início', icon: 'M4 11 12 4l8 7v9h-5.5v-6h-5v6H4z' },
+  { page: 'historico', label: 'Histórico', icon: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' },
+  { page: 'contas', label: 'Contas', icon: 'M4 7h15v12H4zM4 7l11-3v3M15.5 13h.01' },
+  { page: 'definicoes', label: 'Definições', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4' },
 ]
 
 export function App() {
@@ -70,7 +72,10 @@ export function App() {
           onChanged={refresh}
         />
       )}
-      {page === 'contas' && <Accounts accounts={accounts.data} me={me.data} />}
+      {page === 'contas' && <Accounts accounts={accounts.data} />}
+      {page === 'definicoes' && (
+        <Settings me={me.data} categories={categories.data} onChanged={refresh} />
+      )}
 
       <nav className="fixed inset-x-0 bottom-0 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-xl">
@@ -81,8 +86,11 @@ export function App() {
                 <a
                   href={`#/${t.page}`}
                   aria-current={active ? 'page' : undefined}
-                  className={`grid min-h-14 place-items-center border-t-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coin ${active ? 'border-coin font-bold' : 'border-transparent text-soft'}`}
+                  className={`flex min-h-15 flex-col items-center justify-center gap-0.5 border-t-3 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coin ${active ? 'border-coin font-bold' : 'border-transparent text-soft'}`}
                 >
+                  <svg viewBox="0 0 24 24" aria-hidden className="size-6" fill="none" stroke="currentColor" strokeWidth={active ? 2.25 : 1.75} strokeLinecap="round" strokeLinejoin="round">
+                    <path d={t.icon} />
+                  </svg>
                   {t.label}
                 </a>
               </li>

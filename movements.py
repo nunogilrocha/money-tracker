@@ -1,7 +1,6 @@
 """Expenses: saving, history, monthly summary and suggestions."""
 import calendar
 import sqlite3
-import unicodedata
 from datetime import date
 from typing import Annotated
 from uuid import UUID
@@ -11,7 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from auth import AccessAuth
 from config import Settings
-from database import connect
+from database import connect, fold
 
 MAX_CENTS = 100_000_000
 # A month ("2027-01") or a whole year ("2027").
@@ -42,12 +41,6 @@ class Expense(BaseModel):
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
     category_id: int
     account_id: int
-
-
-def fold(text: str) -> str:
-    """Lower case, without accents, so 'Farmacia' finds 'Farmácia'."""
-    decomposed = unicodedata.normalize("NFD", text.casefold())
-    return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
 def date_range(period: str) -> tuple[str, str]:

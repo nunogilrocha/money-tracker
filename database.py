@@ -1,5 +1,6 @@
 import sqlite3
 import tomllib
+import unicodedata
 from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
@@ -21,6 +22,12 @@ def connect(db_file: Path):
             yield db
     finally:
         db.close()
+
+
+def fold(text: str) -> str:
+    """Lower case, without accents, so 'Farmacia' finds 'Farmácia'."""
+    decomposed = unicodedata.normalize("NFD", text.casefold())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
 def to_cents(value) -> int:
