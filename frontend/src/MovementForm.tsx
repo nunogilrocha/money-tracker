@@ -6,13 +6,14 @@ import { byGroup } from './groups'
 import { centsToInput, parseAmount } from './money'
 import { isRefund } from './movement'
 import { queueSave } from './outbox'
+import { chip, chipOff, mainButton, textInput } from './styles'
 import { bestMatch, fold, matches } from './suggest'
-import { Segments } from './ui'
+import { Banknote, PageTitle, Segments } from './ui'
 
 interface Props {
   type: EntryType
-  /** Offer a choice between spending and money in. `type` is where it starts. */
-  switchable?: boolean
+  /** Makes this a page of its own, with a choice between spending and money in. `type` is where it starts. */
+  title?: string
   accounts: Account[]
   categories: Category[]
   suggestions: Suggestion[]
@@ -32,11 +33,7 @@ const TEXT = {
   transfer: { save: 'Guardar transferência', description: 'Nota (opcional)' },
 }
 
-const field =
-  'w-full min-w-0 rounded-lg bg-white/10 px-3 text-white placeholder:text-white/60 ' +
-  'focus-visible:outline-2 focus-visible:outline-coin'
-
-export function MovementForm({ type, switchable, accounts, categories, suggestions, movement, pending, from, to, onSaved }: Props) {
+export function MovementForm({ type, title, accounts, categories, suggestions, movement, pending, from, to, onSaved }: Props) {
   // Kept until the save succeeds, so trying again cannot add it twice.
   const id = useRef(movement?.id ?? crypto.randomUUID())
   const amountInput = useRef<HTMLInputElement>(null)
@@ -134,35 +131,37 @@ export function MovementForm({ type, switchable, accounts, categories, suggestio
   }
 
   return (
-    <form onSubmit={submit} noValidate className="on-green text-white [color-scheme:dark]">
-      {switchable && (
-        <div className="mb-3">
+    <form onSubmit={submit} noValidate>
+      {title && (
+        <PageTitle title={title}>
           <Segments
-            green
             label="O que queres registar"
             value={mode === 'income' ? 'income' : 'expense'}
             options={[{ value: 'expense', label: 'Despesa' }, { value: 'income', label: 'Entrada' }]}
             onChange={(v) => { setMode(v); setCategory(''); setError('') }}
           />
-        </div>
+        </PageTitle>
       )}
-      <label className="flex items-baseline gap-2 border-b-2 border-white/25 focus-within:border-coin">
-        <span className="sr-only">Valor em euros</span>
-        <input
-          ref={amountInput}
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          inputMode="decimal"
-          autoComplete="off"
-          enterKeyHint="next"
-          placeholder="0,00"
-          aria-describedby={error ? errorId : undefined}
-          className="w-full min-w-0 bg-transparent py-1 text-5xl font-bold tracking-tight tabular-nums outline-none placeholder:text-white/35"
-        />
-        <span aria-hidden className="text-3xl font-semibold text-white/60">€</span>
-      </label>
+      <Banknote className="mt-3 outline-bar focus-within:outline-2">
+        <label className="flex items-center">
+          <span className="sr-only">Valor em euros</span>
+          <input
+            ref={amountInput}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            inputMode="decimal"
+            autoComplete="off"
+            enterKeyHint="next"
+            placeholder="0,00"
+            aria-describedby={error ? errorId : undefined}
+            className="h-20 w-full min-w-0 bg-transparent pl-5 text-5xl font-bold tracking-tight tabular-nums outline-none placeholder:text-soft/70"
+          />
+          {/* In the middle of the rosette. */}
+          <span aria-hidden className="mr-4 w-20 shrink-0 text-center text-3xl font-bold">€</span>
+        </label>
+      </Banknote>
 
-      <label className="mt-4 block">
+      <label className="mt-3 block">
         <span className="sr-only">Descrição</span>
         <input
           value={description}
@@ -171,12 +170,12 @@ export function MovementForm({ type, switchable, accounts, categories, suggestio
           enterKeyHint="done"
           maxLength={120}
           placeholder={TEXT[mode].description}
-          className={`${field} h-12`}
+          className={textInput}
         />
       </label>
 
       {offered.length > 0 && (
-        <div className="-mx-5 mt-1 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none]" aria-label="Sugestões" role="group">
+        <div className="-mx-5 mt-1 flex gap-2 overflow-x-auto px-5 py-1.5 [scrollbar-width:none]" aria-label="Sugestões" role="group">
           {offered.map((s) => (
             <button
               key={s.description}
@@ -187,7 +186,7 @@ export function MovementForm({ type, switchable, accounts, categories, suggestio
                 setAccount('')
                 if (!amount) amountInput.current?.focus()
               }}
-              className="min-h-10 max-w-56 shrink-0 truncate rounded-full border border-white/30 px-3.5 text-sm active:bg-white/15 focus-visible:outline-2 focus-visible:outline-coin"
+              className={`${chip} ${chipOff}`}
             >
               {s.description}
             </button>
@@ -195,11 +194,11 @@ export function MovementForm({ type, switchable, accounts, categories, suggestio
         </div>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className={`${offered.length > 0 ? 'mt-1' : 'mt-3'} grid grid-cols-2 gap-3`}>
         {mode !== 'transfer' && (
           <label className="col-span-2 min-w-0">
             <span className="sr-only">Categoria</span>
-            <select value={categoryId} onChange={(e) => setCategory(e.target.value)} className={`${field} h-11`}>
+            <select value={categoryId} onChange={(e) => setCategory(e.target.value)} className={`${textInput} ${categoryId ? '' : 'text-soft'}`}>
               <option value="" disabled>Categoria</option>
               {groups.map((g) => (
                 <optgroup key={g.name} label={g.name}>
@@ -210,17 +209,17 @@ export function MovementForm({ type, switchable, accounts, categories, suggestio
           </label>
         )}
         <label className="min-w-0">
-          <span className={mode === 'transfer' ? 'text-sm text-white/75' : 'sr-only'}>
+          <span className={mode === 'transfer' ? 'text-sm text-soft' : 'sr-only'}>
             {mode === 'transfer' ? 'Sai de' : 'Conta'}
           </span>
-          <select value={accountId} onChange={(e) => setAccount(e.target.value)} className={`${field} h-11`}>
+          <select value={accountId} onChange={(e) => setAccount(e.target.value)} className={textInput}>
             {accountOptions}
           </select>
         </label>
         {mode === 'transfer' && (
           <label className="min-w-0">
-            <span className="text-sm text-white/75">Entra em</span>
-            <select value={toAccount} onChange={(e) => setToAccount(e.target.value)} className={`${field} h-11`}>
+            <span className="text-sm text-soft">Entra em</span>
+            <select value={toAccount} onChange={(e) => setToAccount(e.target.value)} className={`${textInput} ${toAccount ? '' : 'text-soft'}`}>
               <option value="" disabled>Conta</option>
               {accountOptions}
             </select>
@@ -234,22 +233,22 @@ export function MovementForm({ type, switchable, accounts, categories, suggestio
             min="2000-01-01"
             max="2099-12-31"
             onChange={(e) => setDate(e.target.value)}
-            className={`${field} h-11 appearance-none`}
+            className={textInput}
           />
         </label>
       </div>
 
       {refunded && (
-        <p className="mt-2 text-sm text-white/75">
+        <p className="mt-2 text-sm text-soft">
           Desconta no que gastaram em {refunded.name}. Não conta como entrada no resumo.
         </p>
       )}
-      {error && <p id={errorId} role="alert" className="mt-3 font-medium text-[#ffd98a]">{error}</p>}
+      {error && <p id={errorId} role="alert" className="mt-3 font-medium text-alert">{error}</p>}
 
       <button
         type="submit"
         disabled={saving}
-        className="mt-4 min-h-13 w-full rounded-lg bg-coin text-lg font-bold text-note active:brightness-90 disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className={`mt-4 h-14 w-full text-lg ${mainButton}`}
       >
         {saving ? 'A guardar…' : movement ? 'Guardar alterações' : TEXT[mode].save}
       </button>

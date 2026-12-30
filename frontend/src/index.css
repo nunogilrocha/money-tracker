@@ -5,9 +5,16 @@
   --color-note: #12372f;
   --color-coin: #e2a81c;
   --color-paper: var(--paper);
+  --color-field: var(--field);
+  --color-band: var(--band);
+  --color-bill: var(--bill);
+  --color-engraving: var(--engraving);
+  --color-picked: var(--picked);
+  --color-on-picked: var(--on-picked);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-line: var(--line);
+  --color-edge: var(--edge);
   --color-bar: var(--bar);
   --color-alert: var(--alert);
   --color-gain: var(--gain);
@@ -15,23 +22,39 @@
 
 :root {
   color-scheme: light dark;
-  --paper: #f3f5f1;
+  --paper: #f6f8f4;
+  --field: #ffffff;
+  /* Headings of lists, and options not chosen. */
+  --band: #e5ece3;
+  /* The banknote under the main number of a screen, and the lines printed on it. */
+  --bill: #cde1d1;
+  --engraving: #5d9580;
+  /* The chosen option, everywhere. */
+  --picked: #12372f;
+  --on-picked: #ffffff;
   --ink: #17231f;
-  --soft: #55645d;
-  --line: #d3dbd3;
-  /* Coin gold, darkened to stand out on light paper. */
-  --bar: #b07c08;
+  --soft: #4a5a52;
+  --line: #d5ddd4;
+  --edge: #87998d;
+  --bar: #2f7560;
   --alert: #a5341f;
   --gain: #17704b;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0d211c;
+    --paper: #0d1a16;
+    --field: #15241f;
+    --band: #182a24;
+    --bill: #20493d;
+    --engraving: #6fae97;
+    --picked: #cde1d1;
+    --on-picked: #12372f;
     --ink: #e8eee8;
-    --soft: #a3b5ab;
-    --line: #28443b;
-    --bar: #c08c0c;
+    --soft: #adbfb4;
+    --line: #263a33;
+    --edge: #5a756c;
+    --bar: #6fae97;
     --alert: #ff9d88;
     --gain: #7fd3a8;
   }
@@ -48,14 +71,56 @@ body {
   background: repeating-linear-gradient(90deg, #e2a81c 0 4px, #a87608 4px 6px);
 }
 
-/* The form is dark in both themes, but phone and desktop menus follow their own colours. */
-form.on-green option,
-form.on-green optgroup {
-  background: #12372f;
-  color: white;
+option,
+optgroup {
+  background: var(--field);
+  color: var(--ink);
 }
 
-option {
-  background: var(--paper);
-  color: var(--ink);
+/* Lists and dates look like the text fields, with the arrow away from the edge. */
+select.field {
+  appearance: none;
+  padding-right: 2rem;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23778a80' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1.25rem;
+}
+
+input[type='date'].field {
+  appearance: none;
+}
+
+.field::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.field::-webkit-calendar-picker-indicator {
+  margin: 0;
+  opacity: 0.6;
+}
+
+.check {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.375rem;
+  background: var(--field);
+}
+
+.check:checked {
+  border-color: var(--picked);
+  background: var(--picked);
+}
+
+.check:checked::before {
+  content: '';
+  width: 0.875rem;
+  height: 0.875rem;
+  background: var(--on-picked);
+  clip-path: polygon(14% 46%, 0 62%, 40% 100%, 100% 18%, 84% 4%, 38% 70%);
 }

@@ -1,5 +1,5 @@
 import type { Entry } from './outbox'
-import { focusRing } from './styles'
+import { textLink } from './styles'
 
 /** Shown above the menu only when something is not going through. */
 export function SyncBar({ entries, problem, onHistory, onRetry }: {
@@ -15,10 +15,10 @@ export function SyncBar({ entries, problem, onHistory, onRetry }: {
 
   const records = (n: number) => (n === 1 ? '1 registo' : `${n} registos`)
   const kept = waiting ? ` ${records(waiting)} por enviar.` : ''
-  const action = `min-h-11 shrink-0 px-2 font-semibold underline underline-offset-4 ${focusRing}`
+  const action = `font-semibold ${textLink}`
 
   return (
-    <div role="status" className="border-t border-line bg-paper">
+    <div role="status" className="bg-band">
       <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-5 py-1 text-sm">
         {problem === 'login' ? (
           <>
@@ -33,7 +33,7 @@ export function SyncBar({ entries, problem, onHistory, onRetry }: {
         ) : (
           <>
             <span className="flex min-h-11 items-center">{records(refused)} por corrigir.</span>
-            {!onHistory && <a href="#/historico" className={`inline-flex items-center ${action}`}>Ver</a>}
+            {!onHistory && <a href="#/historico" className={action}>Ver</a>}
           </>
         )}
       </div>

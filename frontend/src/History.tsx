@@ -5,8 +5,8 @@ import { useApi } from './hooks'
 import { EditSheet, Row } from './MovementList'
 import { useOutbox } from './outbox'
 import { PAGE } from './recent'
-import { focusRing, plainButton, textInput } from './styles'
-import { Notice } from './ui'
+import { band, chip, chipOff, picked, plainButton, textInput, textLink } from './styles'
+import { Notice, PageTitle } from './ui'
 
 const TYPES = [
   { value: '', label: 'Tudo' },
@@ -58,8 +58,8 @@ export function History({ accounts, categories, version, categoryId, accountId, 
   ].filter(Boolean).join(', ')
 
   return (
-    <main className="mx-auto max-w-xl px-5 pt-5">
-      <h1 className="text-2xl font-bold">Histórico</h1>
+    <main className="mx-auto max-w-xl px-5 pt-4">
+      <PageTitle title="Histórico" />
       <label className="mt-3 block">
         <span className="sr-only">Pesquisar</span>
         <input
@@ -72,14 +72,14 @@ export function History({ accounts, categories, version, categoryId, accountId, 
         />
       </label>
       {!categoryId && (
-        <div role="group" aria-label="Mostrar" className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none]">
+        <div role="group" aria-label="Mostrar" className="-mx-5 mt-1.5 flex gap-2 overflow-x-auto px-5 py-1.5 [scrollbar-width:none]">
           {TYPES.map((t) => (
             <button
               key={t.value}
               type="button"
               aria-pressed={type === t.value}
               onClick={() => setType(t.value)}
-              className={`min-h-10 shrink-0 rounded-full border px-3.5 text-sm ${focusRing} ${type === t.value ? 'border-ink bg-ink font-semibold text-paper' : 'border-line'}`}
+              className={`${chip} ${type === t.value ? picked : chipOff}`}
             >
               {t.label}
             </button>
@@ -89,14 +89,14 @@ export function History({ accounts, categories, version, categoryId, accountId, 
       {filter && (
         <p className="mt-2 flex items-center justify-between gap-3">
           <span className="font-semibold">{filter}</span>
-          <a href="#/historico" className={`inline-flex min-h-11 shrink-0 items-center underline underline-offset-4 ${focusRing}`}>Ver tudo</a>
+          <a href="#/historico" className={textLink}>Ver tudo</a>
         </p>
       )}
 
       {failure && !data && <Notice failure={failure} onRetry={retry} />}
       {waiting.length > 0 && (
-        <section className="mt-5">
-          <h2 className="font-semibold text-soft">Por enviar</h2>
+        <section className="mt-3">
+          <h2 className={band}>Por enviar</h2>
           <ul className="divide-y divide-line">
             {waiting.map(({ id, movement: m, refused }) => m && (
               <li key={id}>
@@ -113,8 +113,8 @@ export function History({ accounts, categories, version, categoryId, accountId, 
         </p>
       )}
       {days.map((day) => (
-        <section key={day} className="mt-5">
-          <h2 className="font-semibold text-soft">{dayName(day)}</h2>
+        <section key={day} className="mt-3">
+          <h2 className={band}>{dayName(day)}</h2>
           <ul className="divide-y divide-line">
             {items.filter((m) => m.date === day).map((m) => (
               <li key={m.id}>

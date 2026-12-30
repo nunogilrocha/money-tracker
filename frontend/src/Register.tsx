@@ -5,7 +5,7 @@ import { amountOf, detailOf, titleOf } from './movement'
 import { MovementForm } from './MovementForm'
 import { EditSheet, Row } from './MovementList'
 import { queueDelete, useOutbox } from './outbox'
-import { focusRing } from './styles'
+import { band, textLink } from './styles'
 
 const SHOWN = 5
 
@@ -27,39 +27,36 @@ export function Register({ accounts, categories, suggestions, recent, onChanged 
 
   return (
     <>
-      <div className="bg-note text-white">
-        <div className="mx-auto max-w-xl px-5 pt-4 pb-5">
-          <h1 className="sr-only">Registar</h1>
-          <MovementForm
-            type="expense"
-            switchable
-            accounts={accounts}
-            categories={categories}
-            suggestions={suggestions}
-            onSaved={setLast}
-          />
-          <div role="status">
-            {last && (
-              <p className="mt-3 flex items-center justify-between gap-3">
-                <span className="min-w-0 truncate">Guardado: {titleOf(last)}, {amountOf(last)}</span>
-                <button
-                  type="button"
-                  onClick={() => { queueDelete(last.id); setLast(undefined) }}
-                  className="min-h-11 shrink-0 px-2 font-semibold text-coin underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-coin"
-                >
-                  Anular
-                </button>
-              </p>
-            )}
-          </div>
+      <div className="mx-auto max-w-xl px-5 pt-4">
+        <MovementForm
+          type="expense"
+          title="Registar"
+          accounts={accounts}
+          categories={categories}
+          suggestions={suggestions}
+          onSaved={setLast}
+        />
+        <div role="status">
+          {last && (
+            <p className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-band px-3">
+              <span className="min-w-0 truncate">Guardado: {titleOf(last)}, {amountOf(last)}</span>
+              <button
+                type="button"
+                onClick={() => { queueDelete(last.id); setLast(undefined) }}
+                className={`font-semibold ${textLink}`}
+              >
+                Anular
+              </button>
+            </p>
+          )}
         </div>
       </div>
 
       {latest.length > 0 && (
-        <main className="mx-auto max-w-xl px-5 pt-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-soft">Últimos registos</h2>
-            <a href="#/historico" className={`inline-flex min-h-11 items-center underline underline-offset-4 ${focusRing}`}>Ver todos</a>
+        <main className="mx-auto max-w-xl px-5 pt-5">
+          <div className={band}>
+            <h2>Últimos registos</h2>
+            <a href="#/historico" className={`font-normal ${textLink}`}>Ver todos</a>
           </div>
           <ul className="divide-y divide-line">
             {latest.map((m) => {

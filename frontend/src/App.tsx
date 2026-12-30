@@ -9,6 +9,7 @@ import { flush, onSynced, useOutbox } from './outbox'
 import { RECENT } from './recent'
 import { Register } from './Register'
 import { Settings } from './Settings'
+import { picked } from './styles'
 import { Summary } from './Summary'
 import { SyncBar } from './SyncBar'
 import { TABS } from './tabs'
@@ -142,9 +143,9 @@ export function App() {
                     <a
                       href={`#/${t.page}`}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex min-h-15 flex-col items-center justify-center gap-0.5 border-t-3 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coin ${active ? 'border-coin font-bold' : 'border-transparent text-soft'}`}
+                      className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-bar ${active ? 'font-bold' : 'text-soft'}`}
                     >
-                      <TabIcon path={t.icon} bold={active} />
+                      <span className={`rounded-lg px-4 py-0.5 ${active ? picked : ''}`}><TabIcon path={t.icon} bold={active} /></span>
                       {t.label}
                     </a>
                   </li>

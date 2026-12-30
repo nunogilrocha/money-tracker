@@ -5,8 +5,8 @@ import {
 } from './api'
 import { explain } from './errors'
 import { byGroup, moveCategory, moveGroup } from './groups'
-import { focusRing, mainButton, plainButton, textInput } from './styles'
-import { Chevron, Segments, Sheet } from './ui'
+import { band, deleteButton, focusRing, mainButton, plainButton, quietButton, textInput } from './styles'
+import { Chevron, PageTitle, Plus, Segments, Sheet } from './ui'
 
 type Kind = Category['kind']
 
@@ -60,31 +60,33 @@ export function Settings({ me, categories, onChanged }: Props) {
 
   const groups = byGroup(shown)
   return (
-    <main className="mx-auto max-w-xl px-5 pt-5">
-      <h1 className="text-2xl font-bold">Definições</h1>
-      <h2 className="mt-5 mb-2 text-lg font-semibold">Categorias</h2>
-      <Segments
-        label="Tipo de categoria"
-        value={kind}
-        options={[{ value: 'expense', label: 'Despesas' }, { value: 'income', label: 'Entradas' }]}
-        onChange={(k) => { finish(); setKind(k) }}
-      />
+    <main className="mx-auto max-w-xl px-5 pt-4">
+      <PageTitle title="Definições" />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h2 className="text-lg font-semibold">Categorias</h2>
+        <Segments
+          label="Tipo de categoria"
+          value={kind}
+          options={[{ value: 'expense', label: 'Despesas' }, { value: 'income', label: 'Entradas' }]}
+          onChange={(k) => { finish(); setKind(k) }}
+        />
+      </div>
       <div className="mt-3 flex gap-2">
         {sorting
           ? <button type="button" onClick={finish} className={`flex-1 ${mainButton}`}>Concluir</button>
           : (
             <>
-              <button type="button" onClick={() => setOpen('new')} className={`flex-1 ${plainButton}`}>Nova categoria</button>
-              <button type="button" onClick={() => setSorting(true)} className={`flex-1 ${plainButton}`}>Ordenar</button>
+              <button type="button" onClick={() => setOpen('new')} className={`flex flex-1 items-center justify-center gap-2 ${plainButton}`}><Plus /> Nova categoria</button>
+              <button type="button" onClick={() => setSorting(true)} className={quietButton}>Ordenar</button>
             </>
           )}
       </div>
       {error && <p role="alert" className="mt-3 font-medium text-alert">{error}</p>}
 
       {groups.map((g, gi) => (
-        <section key={g.name} className="mt-6">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="min-w-0 truncate font-semibold text-soft">{g.name}</h3>
+        <section key={g.name} className="mt-4">
+          <div className={band}>
+            <h3 className="min-w-0 truncate">{g.name}</h3>
             {sorting
               ? mover(`grupo ${g.name}`, (by) => moveGroup(shown, g.name, by), gi === 0, gi === groups.length - 1)
               : (
@@ -109,7 +111,7 @@ export function Settings({ me, categories, onChanged }: Props) {
       ))}
       {hidden.length > 0 && !sorting && (
         <section className="mt-6">
-          <h3 className="font-semibold text-soft">Escondidas</h3>
+          <h3 className={band}>Escondidas</h3>
           <ul className="divide-y divide-line text-soft">{hidden.map(row)}</ul>
         </section>
       )}
@@ -274,7 +276,7 @@ function CategorySheet({ category, kind, siblings, onClose, onChanged }: {
               onClick={() => run(() => updateCategory(category.id, {
                 name: category.name, group_name: category.group_name, hidden: !category.hidden,
               }))}
-              className={`flex-1 ${plainButton}`}
+              className={`flex-1 ${quietButton}`}
             >
               {category.hidden ? 'Mostrar' : 'Esconder'}
             </button>
@@ -283,14 +285,14 @@ function CategorySheet({ category, kind, siblings, onClose, onChanged }: {
                 type="button"
                 disabled={busy}
                 onClick={() => confirm(`Apagar "${category.name}"?`) && run(() => deleteCategory(category.id))}
-                className={`flex-1 text-alert ${plainButton}`}
+                className={`flex-1 ${deleteButton}`}
               >
                 Apagar
               </button>
             )}
           </div>
           {!category.hidden && (
-            <p className="mt-2 text-sm text-soft">Escondida, deixa de aparecer ao registar. O que já registaste mantém-se.</p>
+            <p className="text-center text-sm text-balance text-soft">Escondida, deixa de aparecer ao registar. O que já registaste mantém-se.</p>
           )}
         </>
       )}

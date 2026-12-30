@@ -4,7 +4,7 @@ import { explain } from './errors'
 import { amountOf, detailOf, isRefund, titleOf } from './movement'
 import { MovementForm } from './MovementForm'
 import { queueDelete } from './outbox'
-import { focusRing } from './styles'
+import { deleteButton, focusRing } from './styles'
 import { Sheet } from './ui'
 
 export function Row({ movement: m, accountId = null, detail, problem, onOpen }: {
@@ -25,7 +25,7 @@ export function Row({ movement: m, accountId = null, detail, problem, onOpen }: 
     >
       <span className="min-w-0">
         <span className="block truncate">{titleOf(m)}</span>
-        <span className={`block text-sm ${problem ? 'text-alert' : 'truncate text-soft'}`}>{problem ?? detail ?? detailOf(m)}</span>
+        <span className={`block text-sm ${problem ? 'text-alert' : 'text-pretty text-soft'}`}>{problem ?? detail ?? detailOf(m)}</span>
       </span>
       <span className={`shrink-0 font-semibold tabular-nums ${m.type === 'income' || isRefund(m) ? 'text-gain' : m.type === 'expense' ? '' : 'text-soft'}`}>
         {amountOf(m, accountId)}
@@ -61,7 +61,7 @@ export function EditSheet({ movement, pending, accounts, categories, onClose, on
   }
 
   return (
-    <Sheet title={title} green onClose={onClose}>
+    <Sheet title={title} onClose={onClose}>
       {type === 'adjustment'
         ? (
           <p className="pb-2">
@@ -72,10 +72,10 @@ export function EditSheet({ movement, pending, accounts, categories, onClose, on
         : (
           <MovementForm type={type} movement={movement} pending={pending} accounts={accounts} categories={categories} suggestions={[]} onSaved={onChanged} />
         )}
-      <button type="button" onClick={remove} className="mt-2 min-h-12 w-full font-semibold text-[#ffb4a6] focus-visible:outline-2 focus-visible:outline-coin">
+      <button type="button" onClick={remove} className={`mt-2 w-full ${deleteButton}`}>
         Apagar
       </button>
-      {error && <p role="alert" className="text-center text-[#ffd98a]">{error}</p>}
+      {error && <p role="alert" className="text-center text-alert">{error}</p>}
     </Sheet>
   )
 }
