@@ -105,6 +105,8 @@ export const createCategory = (c: Pick<Category, 'kind' | 'name' | 'group_name'>
   request<{ id: number }>('/categories', 'POST', c)
 export const updateCategory = (id: number, c: Pick<Category, 'name' | 'group_name' | 'hidden'>) =>
   request<void>(`/categories/${id}`, 'PUT', c)
+export const renameGroup = (kind: Category['kind'], name: string, new_name: string) =>
+  request<void>('/categories/group', 'PUT', { kind, name, new_name })
 export const orderCategories = (ids: number[]) =>
   request<void>('/categories/order', 'PUT', { ids })
 export const mergeCategory = (id: number, into: number) =>

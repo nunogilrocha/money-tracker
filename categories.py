@@ -29,6 +29,12 @@ class CategoryCreate(BaseModel):
     group_name: Name
 
 
+class GroupRename(BaseModel):
+    kind: Literal["expense", "income"]
+    name: str
+    new_name: Name
+
+
 class Merge(BaseModel):
     into_id: int
 
@@ -83,6 +89,19 @@ def categories_router(settings: Settings) -> APIRouter:
         with connect(settings.db_file) as db:
             for position, category_id in enumerate(body.ids):
                 db.execute("UPDATE categories SET position = ? WHERE id = ?", (position, category_id))
+
+    @router.put("/group", status_code=204)
+    def rename_group(body: GroupRename):
+        """A group is only a name shared by its categories, so all of them change."""
+        with connect(settings.db_file) as db:
+            groups = {r[0] for r in db.execute(
+                "SELECT DISTINCT group_name FROM categories WHERE kind = ?", (body.kind,))}
+            if body.name not in groups:
+                raise HTTPException(404, "Group not found")
+            if fold(body.new_name) in {fold(g) for g in groups - {body.name}}:
+                raise HTTPException(409, "name_taken")
+            db.execute("UPDATE categories SET group_name = ? WHERE kind = ? AND group_name = ?",
+                       (body.new_name, body.kind, body.name))
 
     @router.put("/{category_id}", status_code=204)
     def update_category(category_id: int, body: CategoryUpdate):

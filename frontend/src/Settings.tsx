@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import {
-  createCategory, deleteCategory, mergeCategory, orderCategories, updateCategory,
-  type Category, type Me,
+  createCategory, deleteCategory, mergeCategory, orderCategories, renameGroup, updateCategory,
+  Refused, type Category, type Me,
 } from './api'
 import { explain } from './errors'
 import { byGroup, moveCategory, moveGroup } from './groups'
@@ -19,6 +19,7 @@ interface Props {
 export function Settings({ me, categories, onChanged }: Props) {
   const [kind, setKind] = useState<Kind>('expense')
   const [open, setOpen] = useState<Category | 'new'>()
+  const [group, setGroup] = useState<string>()
   const [sorting, setSorting] = useState(false)
   // The new order, shown at once while it is being saved.
   const [draft, setDraft] = useState<Category[]>()
@@ -84,7 +85,15 @@ export function Settings({ me, categories, onChanged }: Props) {
         <section key={g.name} className="mt-6">
           <div className="flex items-center justify-between gap-3">
             <h3 className="min-w-0 truncate font-semibold text-soft">{g.name}</h3>
-            {sorting && mover(`grupo ${g.name}`, (by) => moveGroup(shown, g.name, by), gi === 0, gi === groups.length - 1)}
+            {sorting
+              ? mover(`grupo ${g.name}`, (by) => moveGroup(shown, g.name, by), gi === 0, gi === groups.length - 1)
+              : (
+                <button type="button" aria-label={`Mudar nome do grupo ${g.name}`} onClick={() => setGroup(g.name)} className={`-mr-2.5 grid size-11 shrink-0 place-items-center rounded-lg text-soft active:bg-line ${focusRing}`}>
+                  <svg viewBox="0 0 24 24" aria-hidden className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5" />
+                  </svg>
+                </button>
+              )}
           </div>
           <ul className="divide-y divide-line">
             {g.items.map((c, i) => sorting
@@ -116,7 +125,54 @@ export function Settings({ me, categories, onChanged }: Props) {
           onChanged={() => { setOpen(undefined); setDraft(undefined); onChanged() }}
         />
       )}
+      {group !== undefined && (
+        <GroupSheet
+          kind={kind}
+          group={group}
+          onClose={() => setGroup(undefined)}
+          onChanged={() => { setGroup(undefined); setDraft(undefined); onChanged() }}
+        />
+      )}
     </main>
+  )
+}
+
+function GroupSheet({ kind, group, onClose, onChanged }: {
+  kind: Kind
+  group: string
+  onClose: () => void
+  onChanged: () => void
+}) {
+  const [name, setName] = useState(group)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    if (busy) return
+    if (!name.trim()) return setError('Escreve o nome do grupo.')
+    setBusy(true)
+    setError('')
+    try {
+      await renameGroup(kind, group, name)
+      onChanged()
+    } catch (err) {
+      setError(err instanceof Refused && err.code === 'name_taken' ? 'Já existe um grupo com esse nome.' : explain(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet title={`Grupo ${group}`} onClose={onClose}>
+      <form onSubmit={save} noValidate>
+        <label className="block">
+          <span className="text-sm text-soft">Nome do grupo</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="off" className={textInput} />
+        </label>
+        {error && <p role="alert" className="mt-3 font-medium text-alert">{error}</p>}
+        <button type="submit" disabled={busy} className={`mt-4 w-full ${mainButton}`}>Guardar nome</button>
+      </form>
+    </Sheet>
   )
 }
 

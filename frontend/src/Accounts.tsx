@@ -6,7 +6,7 @@ import {
 import { explain } from './errors'
 import { centsToInput, formatCents, parseBalance } from './money'
 import { MovementForm } from './MovementForm'
-import { focusRing, mainButton, plainButton, slimButton, textInput } from './styles'
+import { focusRing, mainButton, plainButton, textInput } from './styles'
 import { Chevron, Sheet } from './ui'
 
 interface Props {
@@ -27,6 +27,7 @@ export function Accounts({ accounts, categories, suggestions, onChanged }: Props
   const hidden = accounts.filter((a) => a.hidden)
   // Meal card money is left out of the total: it cannot pay for everything.
   const total = shown.filter((a) => a.type !== 'meal_card').reduce((sum, a) => sum + a.balance_cents, 0)
+  // Transfers start as a withdrawal, the most common one.
   const bank = shown.find((a) => a.type === 'bank')
   const cash = shown.find((a) => a.type === 'cash')
 
@@ -51,12 +52,9 @@ export function Accounts({ accounts, categories, suggestions, onChanged }: Props
       <p className="text-4xl font-bold tracking-tight tabular-nums">{formatCents(total)}</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className={`flex-auto ${slimButton}`} onClick={() => start({ title: 'Novo rendimento', type: 'income' })}>Rendimento</button>
-        {bank && cash && (
-          <button type="button" className={`flex-auto ${slimButton}`} onClick={() => start({ title: 'Levantar dinheiro', type: 'transfer', from: bank.id, to: cash.id })}>Levantar</button>
-        )}
+        <button type="button" className={`flex-1 ${plainButton}`} onClick={() => start({ title: 'Novo rendimento', type: 'income' })}>Rendimento</button>
         {shown.length > 1 && (
-          <button type="button" className={`flex-auto ${slimButton}`} onClick={() => start({ title: 'Nova transferência', type: 'transfer' })}>Transferir</button>
+          <button type="button" className={`flex-1 ${plainButton}`} onClick={() => start({ title: 'Nova transferência', type: 'transfer', from: bank?.id, to: cash?.id })}>Transferir</button>
         )}
       </div>
       <p role="status" className={done ? 'mt-3 font-medium' : ''}>{done}</p>

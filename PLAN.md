@@ -22,7 +22,7 @@ Budgets come next, then investments. Everything else is in [IDEAS.md](IDEAS.md).
 - Each movement is an expense, income, transfer or adjustment.
 - Months are calendar months. A movement counts in the month of its date, so a salary paid at the end of a month belongs to that month.
 - Month balance = income - spending, using only what has actually happened. It is normally negative until salaries arrive at the end of the month.
-- Transfers are not spending. This includes cash withdrawals and money moved to savings or investments.
+- Transfers are not spending. This includes cash withdrawals (the default transfer) and money moved to savings or investments.
 - Balances are calculated from a starting balance plus movements. If one drifts, enter the real balance and the app records an adjustment. Adjustments do not count as spending.
 - Refunds reduce spending in their original category.
 - Meal card money is shown separately, because it cannot pay for everything. Its top-up is income paid into the meal card account.

@@ -79,3 +79,25 @@ def test_login_is_required(client):  # noqa: F811
     assert client.delete(f"/api/categories/{EATING_OUT}", headers=bad).status_code == 401
     assert client.post(f"/api/categories/{GROCERIES}/merge", json={"into_id": 2}, headers=bad).status_code == 401
     assert len(names(client)) == 2
+
+
+def test_rename_group(client):  # noqa: F811
+    def rename(name, new_name):
+        return client.put("/api/categories/group",
+                          json={"kind": "expense", "name": name, "new_name": new_name})
+
+    def groups():
+        return [c["group_name"] for c in categories(client)]
+
+    update(client, GROCERIES, name="Groceries", group_name="Food", hidden=True)
+    update(client, EATING_OUT, name="Eating out", group_name="Food")
+    client.post("/api/categories", json={"kind": "expense", "name": "Gifts", "group_name": "Giving"})
+    income = [c["group_name"] for c in categories(client, "income")]
+    assert rename("Food", " Meals ").status_code == 204
+    assert groups() == ["Meals", "Meals", "Giving"]
+    assert rename("Meals", "meals").status_code == 204  # only the capitals change
+    assert rename("meals", "GIVING").json()["detail"] == "name_taken"
+    assert rename("Food", "Other").status_code == 404
+    assert rename("meals", " ").status_code == 422
+    assert groups() == ["meals", "meals", "Giving"]
+    assert [c["group_name"] for c in categories(client, "income")] == income
