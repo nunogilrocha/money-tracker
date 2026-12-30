@@ -134,9 +134,9 @@ export function ExpenseForm({ accounts, categories, suggestions, expense, onSave
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <label className="min-w-0">
-          <span className="text-sm text-white/70">Categoria</span>
+          <span className="sr-only">Categoria</span>
           <select value={categoryId} onChange={(e) => setCategory(e.target.value)} className={`${field} h-11`}>
-            <option value="" disabled>Escolher</option>
+            <option value="" disabled>Categoria</option>
             {oldCategory && <option value={expense.category_id}>{expense.category}</option>}
             {groups.map((group) => (
               <optgroup key={group} label={group}>
@@ -148,14 +148,14 @@ export function ExpenseForm({ accounts, categories, suggestions, expense, onSave
           </select>
         </label>
         <label className="min-w-0">
-          <span className="text-sm text-white/70">Conta</span>
+          <span className="sr-only">Conta</span>
           <select value={accountId} onChange={(e) => setAccount(e.target.value)} className={`${field} h-11`}>
             {oldAccount && <option value={expense.account_id}>{expense.account}</option>}
             {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </label>
         <label className="min-w-0">
-          <span className="text-sm text-white/70">Data</span>
+          <span className="sr-only">Data</span>
           <input
             type="date"
             value={date || today()}
@@ -165,7 +165,7 @@ export function ExpenseForm({ accounts, categories, suggestions, expense, onSave
             className={`${field} h-11 appearance-none`}
           />
         </label>
-        <label className="flex min-h-11 items-center gap-2.5 self-end px-1">
+        <label className="flex min-h-11 items-center gap-2.5 px-2">
           <input
             type="checkbox"
             checked={refund}

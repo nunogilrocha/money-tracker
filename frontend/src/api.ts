@@ -38,6 +38,8 @@ export interface ExpensePage {
 
 export interface Summary {
   total_cents: number
+  /** Spending in each of the 12 months. Only for a year. */
+  months?: number[]
   categories: { id: number; name: string; amount_cents: number; count: number }[]
 }
 

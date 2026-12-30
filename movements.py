@@ -14,7 +14,8 @@ from config import Settings
 from database import connect
 
 MAX_CENTS = 100_000_000
-MonthParam = Annotated[str, Query(pattern=r"^20\d\d-(0[1-9]|1[0-2])$")]
+# A month ("2027-01") or a whole year ("2027").
+Period = Annotated[str, Query(pattern=r"^20\d\d(-(0[1-9]|1[0-2]))?$")]
 
 ACCOUNT_BALANCES = """
     SELECT a.id, a.name, a.type, a.starting_balance_cents + COALESCE((
@@ -49,9 +50,11 @@ def fold(text: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
-def month_range(month: str) -> tuple[str, str]:
-    year, number = map(int, month.split("-"))
-    return f"{month}-01", f"{month}-{calendar.monthrange(year, number)[1]:02}"
+def date_range(period: str) -> tuple[str, str]:
+    if len(period) == 4:
+        return f"{period}-01-01", f"{period}-12-31"
+    year, month = map(int, period.split("-"))
+    return f"{period}-01", f"{period}-{calendar.monthrange(year, month)[1]:02}"
 
 
 def _get(db: sqlite3.Connection, movement_id: UUID) -> dict:
@@ -102,16 +105,16 @@ def expenses_router(settings: Settings, auth: AccessAuth) -> APIRouter:
     def list_expenses(
         q: Annotated[str, Query(max_length=120)] = "",
         category_id: int | None = None,
-        month: MonthParam | None = None,
+        period: Period | None = None,
         limit: Annotated[int, Query(ge=1, le=500)] = 60,
     ):
         where, params = ["m.type = 'expense'"], []
         if category_id is not None:
             where.append("m.category_id = ?")
             params.append(category_id)
-        if month:
+        if period:
             where.append("m.date BETWEEN ? AND ?")
-            params.extend(month_range(month))
+            params.extend(date_range(period))
         with connect(settings.db_file) as db:
             db.create_function("fold", 1, fold, deterministic=True)
             for word in fold(q).split():
@@ -125,17 +128,27 @@ def expenses_router(settings: Settings, auth: AccessAuth) -> APIRouter:
         return {"items": [dict(r) for r in rows[:limit]], "has_more": len(rows) > limit}
 
     @router.get("/summary")
-    def month_summary(month: MonthParam):
+    def summary(period: Period):
+        """Spending by category and, for a year, by month."""
+        between = date_range(period)
         with connect(settings.db_file) as db:
             rows = db.execute(
                 "SELECT c.id, c.name, SUM(m.amount_cents) AS amount_cents, COUNT(*) AS count "
                 "FROM movements m JOIN categories c ON c.id = m.category_id "
                 "WHERE m.type = 'expense' AND m.date BETWEEN ? AND ? "
                 "GROUP BY c.id ORDER BY 3 DESC, c.position",
-                month_range(month),
+                between,
             ).fetchall()
-        return {"total_cents": sum(r["amount_cents"] for r in rows),
-                "categories": [dict(r) for r in rows]}
+            by_month = dict(db.execute(
+                "SELECT substr(date, 1, 7), SUM(amount_cents) FROM movements "
+                "WHERE type = 'expense' AND date BETWEEN ? AND ? GROUP BY 1",
+                between,
+            ).fetchall())
+        result = {"total_cents": sum(r["amount_cents"] for r in rows),
+                  "categories": [dict(r) for r in rows]}
+        if len(period) == 4:
+            result["months"] = [by_month.get(f"{period}-{m:02}", 0) for m in range(1, 13)]
+        return result
 
     @router.get("/suggestions")
     def suggestions():

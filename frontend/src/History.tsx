@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { deleteExpense, type Account, type Category, type Expense, type ExpensePage } from './api'
-import { dayName, monthName } from './dates'
+import { dayName, periodName } from './dates'
 import { ExpenseForm } from './ExpenseForm'
 import { useApi } from './hooks'
 import { formatCents } from './money'
@@ -13,11 +13,11 @@ interface Props {
   categories: Category[]
   version: number
   categoryId: string | null
-  month: string | null
+  period: string | null
   onChanged: () => void
 }
 
-export function History({ accounts, categories, version, categoryId, month, onChanged }: Props) {
+export function History({ accounts, categories, version, categoryId, period, onChanged }: Props) {
   const [text, setText] = useState('')
   const [search, setSearch] = useState('')
   const [limit, setLimit] = useState(PAGE)
@@ -31,13 +31,13 @@ export function History({ accounts, categories, version, categoryId, month, onCh
   const query = new URLSearchParams({ limit: String(limit) })
   if (search) query.set('q', search)
   if (categoryId) query.set('category_id', categoryId)
-  if (month) query.set('month', month)
+  if (period) query.set('period', period)
   const { data, failure, retry } = useApi<ExpensePage>(`/expenses?${query}`, version)
 
   const days = [...new Set(data?.items.map((e) => e.date))]
   const filter = [
     categoryId && (categories.find((c) => String(c.id) === categoryId)?.name ?? data?.items[0]?.category ?? 'Categoria'),
-    month && monthName(month),
+    period && periodName(period),
   ].filter(Boolean).join(', ')
 
   return (

@@ -66,7 +66,7 @@ export function App() {
           categories={categories.data}
           version={version}
           categoryId={params.get('categoria')}
-          month={params.get('mes')}
+          period={params.get('periodo')}
           onChanged={refresh}
         />
       )}

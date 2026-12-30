@@ -27,6 +27,9 @@ export function monthName(month: string): string {
   return `${capitalise(name)} ${month.slice(0, 4)}`
 }
 
+/** "Janeiro 2027" for a month, "2027" for a year */
+export const periodName = (period: string) => (period.length === 4 ? period : monthName(period))
+
 /** "Hoje", "Ontem" or "Terça-feira, 5 de janeiro" */
 export function dayName(date: string, now = today()): string {
   if (date === now) return 'Hoje'

@@ -64,7 +64,7 @@ def test_login_is_required(client):
     bad = {"Cf-Access-Jwt-Assertion": "nonsense"}
     assert save(client, headers=bad).status_code == 401
     assert client.delete(f"/api/expenses/{expense_id}", headers=bad).status_code == 401
-    for path in ("expenses", "summary?month=2027-01", "suggestions"):
+    for path in ("expenses", "summary?period=2027-01", "suggestions"):
         assert client.get(f"/api/{path}", headers=bad).status_code == 401
     assert len(items(client)) == 1
 
@@ -86,13 +86,24 @@ def test_month_summary(client):
         ("2027-02-01", 9999, GROCERIES),
     ]:
         save(client, date=date, amount_cents=cents, category_id=category)
-    summary = client.get("/api/summary?month=2027-01").json()
+    summary = client.get("/api/summary?period=2027-01").json()
     assert summary["total_cents"] == 5700
     assert [(c["name"], c["amount_cents"], c["count"]) for c in summary["categories"]] == [
         ("Eating out", 5000, 1), ("Groceries", 700, 2)]
-    assert client.get("/api/summary?month=2028-02").json()["total_cents"] == 0
-    for bad in ("2027-13", "2027-1", "x"):
-        assert client.get(f"/api/summary?month={bad}").status_code == 422
+    assert client.get("/api/summary?period=2028-02").json()["total_cents"] == 0
+    for bad in ("2027-13", "2027-1", "x", "20271"):
+        assert client.get(f"/api/summary?period={bad}").status_code == 422
+
+
+def test_year_summary(client):
+    for date, cents in [("2026-12-31", 9999), ("2027-01-01", 1000), ("2027-03-10", 500),
+                        ("2027-03-11", -200), ("2027-12-31", 2000), ("2028-01-01", 9999)]:
+        save(client, date=date, amount_cents=cents)
+    year = client.get("/api/summary?period=2027").json()
+    assert year["total_cents"] == sum(year["months"]) == 3300
+    assert year["months"] == [1000, 0, 300, 0, 0, 0, 0, 0, 0, 0, 0, 2000]
+    assert "months" not in client.get("/api/summary?period=2027-03").json()
+    assert len(items(client, period="2027")) == 4
 
 
 def test_search_and_filters(client):
@@ -103,7 +114,7 @@ def test_search_and_filters(client):
     assert len(items(client, q="%")) == 1
     assert len(items(client, q="_")) == 0
     assert len(items(client, category_id=EATING_OUT)) == 1
-    assert len(items(client, month="2027-02")) == 1
+    assert len(items(client, period="2027-02")) == 1
     page = client.get("/api/expenses?limit=1").json()
     assert page["has_more"] and page["items"][0]["date"] == "2027-02-01"
 
