@@ -5,7 +5,9 @@ import { App } from './App'
 import { clearOldCaches } from './cache'
 import './index.css'
 import { startOutbox } from './outbox'
+import { startTheme } from './theme'
 
+startTheme()
 clearOldCaches()
 startOutbox()
 // Ask the phone not to clear what is waiting to be sent.

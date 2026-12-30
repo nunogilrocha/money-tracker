@@ -13,7 +13,7 @@ Status: steps 1 to 6 of the build order are done.
 2. **Summary:** spending by category for the month or year, with income and balance.
 3. **History:** search, edit and delete.
 4. **Balances:** accounts with their current balance, transfers and corrections.
-5. **Settings:** add, rename, merge, reorder and hide categories and accounts.
+5. **Settings:** light, dark or automatic theme on each phone; add, rename, merge, reorder and hide categories and accounts.
 
 Budgets come next, then investments. Everything else is in [IDEAS.md](IDEAS.md).
 

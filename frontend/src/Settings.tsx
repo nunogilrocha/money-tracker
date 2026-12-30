@@ -6,6 +6,7 @@ import {
 import { explain } from './errors'
 import { byGroup, moveCategory, moveGroup } from './groups'
 import { band, deleteButton, focusRing, mainButton, plainButton, quietButton, textInput } from './styles'
+import { useTheme } from './theme'
 import { Chevron, PageTitle, Plus, Segments, Sheet } from './ui'
 
 type Kind = Category['kind']
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export function Settings({ me, categories, onChanged }: Props) {
+  const [theme, setTheme] = useTheme()
   const [kind, setKind] = useState<Kind>('expense')
   const [open, setOpen] = useState<Category | 'new'>()
   const [group, setGroup] = useState<string>()
@@ -62,7 +64,14 @@ export function Settings({ me, categories, onChanged }: Props) {
   return (
     <main className="mx-auto max-w-xl px-5 pt-4">
       <PageTitle title="Definições" />
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <h2 className="mt-3 mb-2 text-lg font-semibold">Tema</h2>
+      <Segments
+        label="Tema"
+        value={theme}
+        options={[{ value: 'auto', label: 'Automático' }, { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Escuro' }]}
+        onChange={setTheme}
+      />
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="text-lg font-semibold">Categorias</h2>
         <Segments
           label="Tipo de categoria"

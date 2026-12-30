@@ -6,6 +6,14 @@
     <meta name="theme-color" content="#12372f" />
     <!-- The backend fills in the app name from .env -->
     <meta name="apple-mobile-web-app-title" content="%APP_NAME%" />
+    <!-- Before the first paint, so the wrong theme never flashes. See src/theme.ts. -->
+    <script>
+      (() => {
+        const saved = localStorage.getItem('theme')
+        const dark = matchMedia('(prefers-color-scheme: dark)').matches
+        document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : dark ? 'dark' : 'light'
+      })()
+    </script>
     <title>%APP_NAME%</title>
     <link rel="manifest" href="/public/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/public/icon-192.png" />

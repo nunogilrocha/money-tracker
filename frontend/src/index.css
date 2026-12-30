@@ -21,7 +21,7 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --paper: #f6f8f4;
   --field: #ffffff;
   /* Headings of lists, and options not chosen. */
@@ -41,23 +41,23 @@
   --gain: #17704b;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0d1a16;
-    --field: #15241f;
-    --band: #182a24;
-    --bill: #20493d;
-    --engraving: #6fae97;
-    --picked: #cde1d1;
-    --on-picked: #12372f;
-    --ink: #e8eee8;
-    --soft: #adbfb4;
-    --line: #263a33;
-    --edge: #5a756c;
-    --bar: #6fae97;
-    --alert: #ff9d88;
-    --gain: #7fd3a8;
-  }
+/* Set in theme.ts, from the choice in the settings or from the phone. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0d1a16;
+  --field: #15241f;
+  --band: #182a24;
+  --bill: #20493d;
+  --engraving: #6fae97;
+  --picked: #cde1d1;
+  --on-picked: #12372f;
+  --ink: #e8eee8;
+  --soft: #adbfb4;
+  --line: #263a33;
+  --edge: #5a756c;
+  --bar: #6fae97;
+  --alert: #ff9d88;
+  --gain: #7fd3a8;
 }
 
 body {
