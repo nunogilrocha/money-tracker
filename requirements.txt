@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+sqlite-utils
+sqlite-migrate
+pyjwt[crypto]
+python-dotenv

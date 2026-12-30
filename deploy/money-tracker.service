@@ -1,0 +1,15 @@
+[Unit]
+Description=Money Tracker
+After=network.target
+
+[Service]
+# Replace YOUR_USER, and the path if the project lives somewhere else.
+User=YOUR_USER
+WorkingDirectory=/home/YOUR_USER/dev/money-tracker
+# Localhost only: the Cloudflare Tunnel is the way in.
+ExecStart=/home/YOUR_USER/dev/money-tracker/.venv/bin/uvicorn app:app --host 127.0.0.1 --port 5001
+Restart=always
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

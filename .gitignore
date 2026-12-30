@@ -1,0 +1,20 @@
+# Personal: never commit
+.env
+*.local.*
+*.xlsx
+*.xls
+*.csv
+*.db
+*.db-*
+
+# Python
+__pycache__/
+.venv/
+
+# Frontend
+node_modules/
+dist/
+
+# Tools
+.claude/
+.DS_Store

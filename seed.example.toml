@@ -1,0 +1,20 @@
+# Copy to seed.local.toml, which Git ignores. Read once, to fill an empty database.
+# Account types: bank, meal_card, cash. Balances are in euros.
+
+[[accounts]]
+name = "Main account"
+type = "bank"
+starting_balance = 1000
+
+[[accounts]]
+name = "Cash"
+type = "cash"
+starting_balance = 50
+
+[expense_categories]
+"Home" = ["Bills", "Household"]
+"Food" = ["Groceries", "Eating out"]
+"Other" = ["Other"]
+
+[income_categories]
+"Income" = ["Salary", "Other income"]
