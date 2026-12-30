@@ -8,10 +8,10 @@ Status: steps 1 to 6 of the build order are done.
 
 ## Version 1
 
-1. **Add:** amount and description. Category and account are suggested from the last similar entry; the date defaults to today.
-2. **Home:** the add form first, then spending by category for the month or year. Income and balance come with the accounts step.
+1. **Register:** the screen the app opens on. A switch chooses between an expense and money in. Amount and description. Category and account are suggested from the last similar entry; the date defaults to today.
+2. **Summary:** spending by category for the month or year, with income and balance.
 3. **History:** search, edit and delete.
-4. **Accounts:** current balances, transfers and corrections.
+4. **Balances:** accounts with their current balance, transfers and corrections.
 5. **Settings:** add, rename, merge, reorder and hide categories and accounts.
 
 Budgets come next, then investments. Everything else is in [IDEAS.md](IDEAS.md).
@@ -24,7 +24,7 @@ Budgets come next, then investments. Everything else is in [IDEAS.md](IDEAS.md).
 - Month balance = income - spending, using only what has actually happened. It is normally negative until salaries arrive at the end of the month.
 - Transfers are not spending. This includes cash withdrawals (the default transfer) and money moved to savings or investments.
 - Balances are calculated from a starting balance plus movements. If one drifts, enter the real balance and the app records an adjustment. Adjustments do not count as spending.
-- Refunds reduce spending in their original category.
+- Refunds, and money friends pay back, reduce spending in the original category. They are entered as money in with an expense category.
 - Meal card money is shown separately, because it cannot pay for everything. Its top-up is income paid into the meal card account.
 - Cash is one shared pot. Cash handed between family members is not logged.
 - Used categories and accounts are hidden, not deleted. Merging moves past movements to the new category.

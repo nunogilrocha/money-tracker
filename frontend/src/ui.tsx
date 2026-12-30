@@ -49,21 +49,23 @@ export function Sheet({ title, green = false, onClose, children }: {
 }
 
 /** Two or more choices side by side, with one selected. */
-export function Segments<T extends string>({ label, value, options, onChange }: {
+export function Segments<T extends string>({ label, value, options, green = false, onChange }: {
   label: string
   value: T
   options: { value: T; label: string }[]
+  /** For use on the green form. */
+  green?: boolean
   onChange: (value: T) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-lg bg-line p-1">
+    <div role="group" aria-label={label} className={`flex rounded-lg p-1 ${green ? 'bg-white/10' : 'bg-line'}`}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`min-h-10 flex-1 rounded-md px-3.5 ${focusRing} ${o.value === value ? 'bg-paper font-semibold' : 'text-soft'}`}
+          className={`min-h-10 flex-1 rounded-md px-3.5 ${focusRing} ${o.value === value ? `font-semibold ${green ? 'bg-white text-note' : 'bg-paper'}` : green ? 'text-white/75' : 'text-soft'}`}
         >
           {o.label}
         </button>

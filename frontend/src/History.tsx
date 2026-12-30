@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react'
-import { deleteMovement, type Account, type Category, type Movement, type MovementPage } from './api'
+import type { Account, Category, Movement, MovementPage } from './api'
 import { dayName, periodName } from './dates'
-import { explain } from './errors'
 import { useApi } from './hooks'
-import { formatCents } from './money'
-import { MovementForm } from './MovementForm'
-import { queueDelete, useOutbox } from './outbox'
+import { EditSheet, Row } from './MovementList'
+import { useOutbox } from './outbox'
 import { PAGE } from './recent'
 import { focusRing, plainButton, textInput } from './styles'
-import { Notice, Sheet } from './ui'
+import { Notice } from './ui'
 
 const TYPES = [
   { value: '', label: 'Tudo' },
   { value: 'expense', label: 'Despesas' },
-  { value: 'income', label: 'Rendimentos' },
+  { value: 'income', label: 'Entradas' },
   { value: 'transfer', label: 'Transferências' },
 ]
 
@@ -26,24 +24,6 @@ interface Props {
   startType: string | null
   period: string | null
   onChanged: () => void
-}
-
-const titleOf = (m: Movement) =>
-  m.description || m.category || (m.type === 'transfer' ? 'Transferência' : 'Acerto de saldo')
-
-const detailOf = (m: Movement) =>
-  m.type === 'transfer' ? `${m.account} para ${m.to_account}`
-    // Without a description, the category is already the title.
-    : [m.description && m.category, m.account].filter(Boolean).join(', ')
-
-/** Spending is plain and money in has a plus. Seen from one account, everything shows its effect on it. */
-function amountOf(m: Movement, accountId: string | null): string {
-  const plus = (cents: number) => (cents > 0 ? '+' : '') + formatCents(cents)
-  if (accountId) {
-    const into = m.type === 'income' || m.type === 'adjustment' || String(m.to_account_id) === accountId
-    return plus(into ? m.amount_cents : -m.amount_cents)
-  }
-  return m.type === 'income' || m.type === 'adjustment' ? plus(m.amount_cents) : formatCents(m.amount_cents)
 }
 
 export function History({ accounts, categories, version, categoryId, accountId, startType, period, onChanged }: Props) {
@@ -78,7 +58,7 @@ export function History({ accounts, categories, version, categoryId, accountId, 
   ].filter(Boolean).join(', ')
 
   return (
-    <main className="mx-auto max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
+    <main className="mx-auto max-w-xl px-5 pt-5">
       <h1 className="text-2xl font-bold">Histórico</h1>
       <label className="mt-3 block">
         <span className="sr-only">Pesquisar</span>
@@ -120,8 +100,8 @@ export function History({ accounts, categories, version, categoryId, accountId, 
           <ul className="divide-y divide-line">
             {waiting.map(({ id, movement: m, refused }) => m && (
               <li key={id}>
-                <Row movement={m} accountId={null} onOpen={() => setEditing(m)}
-                  detail={refused ? 'Não foi aceite. Toca para corrigir a categoria ou a conta.' : undefined} />
+                <Row movement={m} onOpen={() => setEditing(m)}
+                  problem={refused ? 'Não foi aceite. Toca para corrigir a categoria ou a conta.' : undefined} />
               </li>
             ))}
           </ul>
@@ -129,7 +109,7 @@ export function History({ accounts, categories, version, categoryId, accountId, 
       )}
       {data && items.length === 0 && waiting.length === 0 && (
         <p className="mt-6 text-soft">
-          {search || filter || type ? 'Nada encontrado.' : 'Ainda não há registos. Começa por uma despesa, no Início.'}
+          {search || filter || type ? 'Nada encontrado.' : 'Ainda não há registos. O que registares aparece aqui.'}
         </p>
       )}
       {days.map((day) => (
@@ -162,74 +142,5 @@ export function History({ accounts, categories, version, categoryId, accountId, 
         />
       )}
     </main>
-  )
-}
-
-function Row({ movement: m, accountId, detail, onOpen }: {
-  movement: Movement
-  accountId: string | null
-  detail?: string
-  onOpen: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={`flex w-full items-center justify-between gap-4 py-3 text-left active:bg-line ${focusRing}`}
-    >
-      <span className="min-w-0">
-        <span className="block truncate">{titleOf(m)}</span>
-        <span className={`block text-sm ${detail ? 'text-alert' : 'truncate text-soft'}`}>{detail ?? detailOf(m)}</span>
-      </span>
-      <span className={`shrink-0 font-semibold tabular-nums ${m.type === 'income' ? 'text-gain' : m.type === 'expense' ? '' : 'text-soft'}`}>
-        {amountOf(m, accountId)}
-      </span>
-    </button>
-  )
-}
-
-function EditSheet({ movement, pending, accounts, categories, onClose, onChanged }: {
-  movement: Movement
-  /** Still on the phone, waiting to be sent. */
-  pending: boolean
-  accounts: Account[]
-  categories: Category[]
-  onClose: () => void
-  onChanged: () => void
-}) {
-  const [error, setError] = useState('')
-  const { type } = movement
-  const title = {
-    expense: 'Editar despesa', income: 'Editar rendimento', transfer: 'Editar transferência', adjustment: 'Acerto de saldo',
-  }[type]
-
-  const remove = async () => {
-    if (!confirm(`Apagar "${titleOf(movement)}", ${formatCents(movement.amount_cents)}?`)) return
-    try {
-      if (pending) queueDelete(movement.id)
-      else await deleteMovement(movement.id)
-      onChanged()
-    } catch (e) {
-      setError(explain(e))
-    }
-  }
-
-  return (
-    <Sheet title={title} green onClose={onClose}>
-      {type === 'adjustment'
-        ? (
-          <p className="pb-2">
-            O saldo de {movement.account} foi acertado em {amountOf(movement, null)}. Se foi engano, apaga o
-            acerto e o saldo volta ao que era.
-          </p>
-        )
-        : (
-          <MovementForm type={type} movement={movement} pending={pending} accounts={accounts} categories={categories} suggestions={[]} onSaved={onChanged} />
-        )}
-      <button type="button" onClick={remove} className="mt-2 min-h-12 w-full font-semibold text-[#ffb4a6] focus-visible:outline-2 focus-visible:outline-coin">
-        Apagar
-      </button>
-      {error && <p role="alert" className="text-center text-[#ffd98a]">{error}</p>}
-    </Sheet>
   )
 }

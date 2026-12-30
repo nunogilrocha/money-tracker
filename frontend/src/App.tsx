@@ -1,28 +1,33 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Accounts } from './Accounts'
-import type { Account, Category, Me, MovementPage, Suggestion } from './api'
+import type { Account, Category, Me, MovementPage, Suggestion, Summary as SummaryData } from './api'
 import { monthOf, today } from './dates'
 import { History } from './History'
-import { Home } from './Home'
 import { useApi, useRoute } from './hooks'
 import { flush, onSynced, useOutbox } from './outbox'
 import { RECENT } from './recent'
+import { Register } from './Register'
 import { Settings } from './Settings'
+import { Summary } from './Summary'
 import { SyncBar } from './SyncBar'
 import { Notice } from './ui'
 
 const TABS = [
-  { page: '', label: 'Início', icon: 'M4 11 12 4l8 7v9h-5.5v-6h-5v6H4z' },
+  { page: '', label: 'Registar', icon: 'M12 8v8M8 12h8M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17' },
+  { page: 'resumo', label: 'Resumo', icon: 'M5 20v-6M12 20V5M19 20V10' },
   { page: 'historico', label: 'Histórico', icon: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' },
-  { page: 'contas', label: 'Contas', icon: 'M4 7h15v12H4zM4 7l11-3v3M15.5 13h.01' },
+  { page: 'saldos', label: 'Saldos', icon: 'M4 7h15v12H4zM4 7l11-3v3M15.5 13h.01' },
   { page: 'definicoes', label: 'Definições', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4' },
 ]
 
 export function App() {
-  const { page, params } = useRoute()
+  const route = useRoute()
+  const { params } = route
+  const page = TABS.some((t) => t.page === route.page) ? route.page : ''
   const [version, setVersion] = useState(0)
   // Empty means the current month, so an app left open moves on by itself.
   const [month, setMonth] = useState('')
+  const [yearly, setYearly] = useState(false)
   const refresh = useCallback(() => setVersion((v) => v + 1), [])
 
   // Coming back to the app shows what the other person added meanwhile.
@@ -46,8 +51,14 @@ export function App() {
   const categories = useApi<Category[]>('/categories', version)
   const suggestions = useApi<Suggestion[]>('/suggestions', version)
 
-  // Kept on the phone, so the history also opens without a connection.
-  useApi<MovementPage>(RECENT, version)
+  // Loaded from the start, so these screens also open without a connection.
+  const now = monthOf(today())
+  useApi<SummaryData>(`/summary?period=${now}`, version)
+  useApi<SummaryData>(`/summary?period=${now.slice(0, 4)}`, version)
+  const recent = useApi<MovementPage>(RECENT, version)
+
+  // Every screen opens at the top.
+  useEffect(() => { scrollTo(0, 0) }, [page])
 
   // Phones do not always say when the connection is back, so keep trying.
   const outbox = useOutbox()
@@ -69,21 +80,37 @@ export function App() {
     )
   }
 
-  const now = monthOf(today())
   return (
     <div className="pb-[calc(env(safe-area-inset-bottom)+8.5rem)]">
+      <header className="bg-note text-white">
+        <div className="mx-auto max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+0.25rem)] pb-1">
+          <a href="#/" className="inline-flex min-h-12 items-center gap-2.5 text-lg font-semibold focus-visible:outline-2 focus-visible:outline-coin">
+            <img src="/public/icon-192.png" alt="" className="size-8 rounded-md" />
+            {me.data.app_name}
+          </a>
+        </div>
+        {page !== '' && <div className="coin-edge" />}
+      </header>
+
       {/* Kept while on other screens, so a half-written expense is not lost. */}
-      <div hidden={TABS.some((t) => t.page && t.page === page)}>
-        <Home
-          appName={me.data.app_name}
+      <div hidden={page !== ''}>
+        <Register
           accounts={accounts.data}
           categories={categories.data}
           suggestions={suggestions.data}
-          version={version}
-          month={month || now}
-          onMonth={(m) => setMonth(m === now ? '' : m)}
+          recent={recent.data?.items ?? []}
+          onChanged={refresh}
         />
       </div>
+      {page === 'resumo' && (
+        <Summary
+          version={version}
+          month={month || now}
+          yearly={yearly}
+          onYearly={setYearly}
+          onMonth={(m) => setMonth(m === now ? '' : m)}
+        />
+      )}
       {page === 'historico' && (
         <History
           key={params.toString()}
@@ -97,11 +124,9 @@ export function App() {
           onChanged={refresh}
         />
       )}
-      {page === 'contas' && (
+      {page === 'saldos' && (
         <Accounts
           accounts={accounts.data}
-          categories={categories.data}
-          suggestions={suggestions.data}
           onChanged={refresh}
         />
       )}
@@ -116,11 +141,11 @@ export function App() {
             {TABS.map((t) => {
               const active = t.page === page
               return (
-                <li key={t.page} className="flex-1">
+                <li key={t.page} className="min-w-0 flex-1">
                   <a
                     href={`#/${t.page}`}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-15 flex-col items-center justify-center gap-0.5 border-t-3 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coin ${active ? 'border-coin font-bold' : 'border-transparent text-soft'}`}
+                    className={`flex min-h-15 flex-col items-center justify-center gap-0.5 border-t-3 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coin ${active ? 'border-coin font-bold' : 'border-transparent text-soft'}`}
                   >
                     <svg viewBox="0 0 24 24" aria-hidden className="size-6" fill="none" stroke="currentColor" strokeWidth={active ? 2.25 : 1.75} strokeLinecap="round" strokeLinejoin="round">
                       <path d={t.icon} />

@@ -60,13 +60,13 @@ export function Settings({ me, categories, onChanged }: Props) {
 
   const groups = byGroup(shown)
   return (
-    <main className="mx-auto max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
+    <main className="mx-auto max-w-xl px-5 pt-5">
       <h1 className="text-2xl font-bold">Definições</h1>
       <h2 className="mt-5 mb-2 text-lg font-semibold">Categorias</h2>
       <Segments
         label="Tipo de categoria"
         value={kind}
-        options={[{ value: 'expense', label: 'Despesas' }, { value: 'income', label: 'Rendimentos' }]}
+        options={[{ value: 'expense', label: 'Despesas' }, { value: 'income', label: 'Entradas' }]}
         onChange={(k) => { finish(); setKind(k) }}
       />
       <div className="mt-3 flex gap-2">

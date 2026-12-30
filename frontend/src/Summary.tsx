@@ -1,6 +1,6 @@
-import type { Summary } from './api'
+import type { Summary as SummaryData } from './api'
 import { addMonths, monthName, monthOf, periodName, today } from './dates'
-import type { Failure } from './hooks'
+import { useApi } from './hooks'
 import { formatCents } from './money'
 import { useOutbox } from './outbox'
 import { focusRing } from './styles'
@@ -9,18 +9,16 @@ import { Chevron, Notice, Segments } from './ui'
 interface Props {
   /** The month in view, also while the whole year is shown. */
   month: string
-  /** What `data` is about: the month, or its year. */
-  period: string
   yearly: boolean
-  data?: Summary
-  failure?: Failure
-  stale: boolean
-  retry: () => void
+  version: number
   onYearly: (yearly: boolean) => void
   onMonth: (month: string) => void
 }
 
-export function Spending({ month, period, yearly, data, failure, stale, retry, onYearly, onMonth }: Props) {
+/** Spending by category, for a month or a year. */
+export function Summary({ month, yearly, version, onYearly, onMonth }: Props) {
+  const period = yearly ? month.slice(0, 4) : month
+  const { data, failure, stale, retry } = useApi<SummaryData>(`/summary?period=${period}`, version)
   const step = yearly ? 12 : 1
   const unit = yearly ? 'Ano' : 'Mês'
   const outbox = useOutbox()
@@ -34,23 +32,24 @@ export function Spending({ month, period, yearly, data, failure, stale, retry, o
   const arrow = `grid size-11 place-items-center rounded-lg active:bg-line ${focusRing}`
 
   return (
-    <main className="mx-auto max-w-xl px-5">
-      <div className="mt-4 flex items-center justify-between gap-2">
-        <div className="-ml-3 flex min-w-0 items-center">
-          <button type="button" className={arrow} aria-label={`${unit} anterior`} onClick={() => onMonth(addMonths(month, -step))}>
-            <Chevron to="left" />
-          </button>
-          <h2 className="truncate text-lg font-semibold">{periodName(period)}</h2>
-          <button type="button" className={arrow} aria-label={`${unit} seguinte`} onClick={() => onMonth(addMonths(month, step))}>
-            <Chevron to="right" />
-          </button>
-        </div>
+    <main className="mx-auto max-w-xl px-5 pt-5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Resumo</h1>
         <Segments
           label="Período"
           value={yearly ? 'ano' : 'mes'}
           options={[{ value: 'mes', label: 'Mês' }, { value: 'ano', label: 'Ano' }]}
           onChange={(v) => onYearly(v === 'ano')}
         />
+      </div>
+      <div className="-mx-3 mt-3 flex items-center justify-between">
+        <button type="button" className={arrow} aria-label={`${unit} anterior`} onClick={() => onMonth(addMonths(month, -step))}>
+          <Chevron to="left" />
+        </button>
+        <h2 className="truncate text-lg font-semibold">{periodName(period)}</h2>
+        <button type="button" className={arrow} aria-label={`${unit} seguinte`} onClick={() => onMonth(addMonths(month, step))}>
+          <Chevron to="right" />
+        </button>
       </div>
 
       {failure && stale && <Notice failure={failure} onRetry={retry} />}
@@ -81,7 +80,7 @@ export function Spending({ month, period, yearly, data, failure, stale, retry, o
           {data.categories.length === 0 && (
             <p className="mt-5 text-soft">
               {isNow
-                ? `Ainda não há despesas este ${unit.toLowerCase()}. Regista a primeira aqui em cima.`
+                ? `Ainda não há despesas este ${unit.toLowerCase()}.`
                 : `Não há despesas neste ${unit.toLowerCase()}.`}
             </p>
           )}

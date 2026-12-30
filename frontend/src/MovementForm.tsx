@@ -4,11 +4,15 @@ import { today } from './dates'
 import { explain } from './errors'
 import { byGroup } from './groups'
 import { centsToInput, parseAmount } from './money'
+import { isRefund } from './movement'
 import { queueSave } from './outbox'
-import { bestMatch, matches } from './suggest'
+import { bestMatch, fold, matches } from './suggest'
+import { Segments } from './ui'
 
 interface Props {
   type: EntryType
+  /** Offer a choice between spending and money in. `type` is where it starts. */
+  switchable?: boolean
   accounts: Account[]
   categories: Category[]
   suggestions: Suggestion[]
@@ -24,7 +28,7 @@ interface Props {
 
 const TEXT = {
   expense: { save: 'Guardar despesa', description: 'Onde ou em quê?' },
-  income: { save: 'Guardar rendimento', description: 'De onde veio? (opcional)' },
+  income: { save: 'Guardar entrada', description: 'De quem ou de quê? (opcional)' },
   transfer: { save: 'Guardar transferência', description: 'Nota (opcional)' },
 }
 
@@ -32,12 +36,14 @@ const field =
   'w-full min-w-0 rounded-lg bg-white/10 px-3 text-white placeholder:text-white/60 ' +
   'focus-visible:outline-2 focus-visible:outline-coin'
 
-export function MovementForm({ type, accounts, categories, suggestions, movement, pending, from, to, onSaved }: Props) {
+export function MovementForm({ type, switchable, accounts, categories, suggestions, movement, pending, from, to, onSaved }: Props) {
   // Kept until the save succeeds, so trying again cannot add it twice.
   const id = useRef(movement?.id ?? crypto.randomUUID())
   const amountInput = useRef<HTMLInputElement>(null)
   const errorId = useId()
   const text = (value?: number | null) => (value == null ? '' : String(value))
+  // Money back from an expense is entered as money in, with an expense category.
+  const [mode, setMode] = useState(movement && isRefund(movement) ? 'income' : type)
   const [amount, setAmount] = useState(movement ? centsToInput(Math.abs(movement.amount_cents)) : '')
   const [description, setDescription] = useState(movement?.description ?? '')
   // Empty means "not chosen by hand": the suggestion decides.
@@ -45,19 +51,31 @@ export function MovementForm({ type, accounts, categories, suggestions, movement
   const [account, setAccount] = useState(text(movement?.account_id ?? from))
   const [toAccount, setToAccount] = useState(text(movement?.to_account_id ?? to))
   const [date, setDate] = useState(movement?.date ?? '')
-  const [refund, setRefund] = useState(movement ? movement.amount_cents < 0 : false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const known = suggestions.filter((s) => s.type === type)
-  const offered = movement || type === 'transfer' ? [] : matches(description, known)
+  // For money in, past expenses are only offered once something is typed.
+  const known = [
+    ...suggestions.filter((s) => s.type === mode),
+    ...(mode === 'income' && description.trim() ? suggestions.filter((s) => s.type === 'expense') : []),
+  ]
+  const offered = movement || mode === 'transfer' ? [] : matches(description, known)
+    .filter((s, i, all) => all.findIndex((x) => fold(x.description) === fold(s.description)) === i)
   const suggested = bestMatch(description, known)
   const openAccounts = accounts.filter((a) => !a.hidden)
   const categoryId = category || text(suggested?.category_id)
   const accountId = account || text(suggested?.account_id ?? openAccounts[0]?.id)
   // Something old may use a category or account that is now hidden: keep it in the list.
-  const groups = byGroup(categories.filter((c) =>
-    c.kind === type && (!c.hidden || c.id === movement?.category_id)))
+  const offeredCategories = (kind: Category['kind']) => categories.filter((c) =>
+    c.kind === kind && (!c.hidden || c.id === movement?.category_id))
+  const groups = byGroup(offeredCategories(mode === 'income' ? 'income' : 'expense'))
+  if (mode === 'income') {
+    const spending = byGroup(offeredCategories('expense')).flatMap((g) => g.items)
+    groups.push({ name: 'Devolução de uma despesa', items: spending })
+  }
+  const refunded = mode === 'income'
+    ? categories.find((c) => String(c.id) === categoryId && c.kind === 'expense')
+    : undefined
   const accountOptions = accounts
     .filter((a) => !a.hidden || a.id === movement?.account_id || a.id === movement?.to_account_id)
     .map((a) => <option key={a.id} value={a.id}>{a.name}</option>)
@@ -71,20 +89,20 @@ export function MovementForm({ type, accounts, categories, suggestions, movement
       amountInput.current?.focus()
       return
     }
-    if (type !== 'transfer' && !categoryId) return setError('Escolhe a categoria.')
-    if (type === 'transfer' && !toAccount) return setError('Escolhe para que conta vai o dinheiro.')
-    if (type === 'transfer' && toAccount === accountId) return setError('Escolhe duas contas diferentes.')
+    if (mode !== 'transfer' && !categoryId) return setError('Escolhe a categoria.')
+    if (mode === 'transfer' && !toAccount) return setError('Escolhe para que conta vai o dinheiro.')
+    if (mode === 'transfer' && toAccount === accountId) return setError('Escolhe duas contas diferentes.')
     setSaving(true)
     setError('')
     try {
       const input = {
-        type,
+        type: refunded ? 'expense' : mode,
         date: date || today(),
-        amount_cents: refund ? -cents : cents,
+        amount_cents: refunded ? -cents : cents,
         description: description.trim(),
-        category_id: type === 'transfer' ? null : Number(categoryId),
+        category_id: mode === 'transfer' ? null : Number(categoryId),
         account_id: Number(accountId),
-        to_account_id: type === 'transfer' ? Number(toAccount) : null,
+        to_account_id: mode === 'transfer' ? Number(toAccount) : null,
       }
       const nameOf = (list: { id: number; name: string }[], key: number | null) =>
         list.find((x) => x.id === key)?.name ?? null
@@ -105,7 +123,7 @@ export function MovementForm({ type, accounts, categories, suggestions, movement
         setCategory('')
         setAccount('')
         setDate('')
-        setRefund(false)
+        setMode(type)
       }
       onSaved(saved)
     } catch (err) {
@@ -117,6 +135,17 @@ export function MovementForm({ type, accounts, categories, suggestions, movement
 
   return (
     <form onSubmit={submit} noValidate className="on-green text-white [color-scheme:dark]">
+      {switchable && (
+        <div className="mb-3">
+          <Segments
+            green
+            label="O que queres registar"
+            value={mode === 'income' ? 'income' : 'expense'}
+            options={[{ value: 'expense', label: 'Despesa' }, { value: 'income', label: 'Entrada' }]}
+            onChange={(v) => { setMode(v); setCategory(''); setError('') }}
+          />
+        </div>
+      )}
       <label className="flex items-baseline gap-2 border-b-2 border-white/25 focus-within:border-coin">
         <span className="sr-only">Valor em euros</span>
         <input
@@ -141,7 +170,7 @@ export function MovementForm({ type, accounts, categories, suggestions, movement
           autoComplete="off"
           enterKeyHint="done"
           maxLength={120}
-          placeholder={TEXT[type].description}
+          placeholder={TEXT[mode].description}
           className={`${field} h-12`}
         />
       </label>
@@ -167,8 +196,8 @@ export function MovementForm({ type, accounts, categories, suggestions, movement
       )}
 
       <div className="mt-3 grid grid-cols-2 gap-2">
-        {type !== 'transfer' && (
-          <label className="min-w-0">
+        {mode !== 'transfer' && (
+          <label className="col-span-2 min-w-0">
             <span className="sr-only">Categoria</span>
             <select value={categoryId} onChange={(e) => setCategory(e.target.value)} className={`${field} h-11`}>
               <option value="" disabled>Categoria</option>
@@ -181,14 +210,14 @@ export function MovementForm({ type, accounts, categories, suggestions, movement
           </label>
         )}
         <label className="min-w-0">
-          <span className={type === 'transfer' ? 'text-sm text-white/75' : 'sr-only'}>
-            {type === 'transfer' ? 'Sai de' : 'Conta'}
+          <span className={mode === 'transfer' ? 'text-sm text-white/75' : 'sr-only'}>
+            {mode === 'transfer' ? 'Sai de' : 'Conta'}
           </span>
           <select value={accountId} onChange={(e) => setAccount(e.target.value)} className={`${field} h-11`}>
             {accountOptions}
           </select>
         </label>
-        {type === 'transfer' && (
+        {mode === 'transfer' && (
           <label className="min-w-0">
             <span className="text-sm text-white/75">Entra em</span>
             <select value={toAccount} onChange={(e) => setToAccount(e.target.value)} className={`${field} h-11`}>
@@ -197,7 +226,7 @@ export function MovementForm({ type, accounts, categories, suggestions, movement
             </select>
           </label>
         )}
-        <label className="min-w-0">
+        <label className={mode === 'transfer' ? 'col-span-2 min-w-0' : 'min-w-0'}>
           <span className="sr-only">Data</span>
           <input
             type="date"
@@ -208,19 +237,13 @@ export function MovementForm({ type, accounts, categories, suggestions, movement
             className={`${field} h-11 appearance-none`}
           />
         </label>
-        {type === 'expense' && (
-          <label className="flex min-h-11 items-center gap-2.5 px-2">
-            <input
-              type="checkbox"
-              checked={refund}
-              onChange={(e) => setRefund(e.target.checked)}
-              className="size-5 accent-coin"
-            />
-            Devolução
-          </label>
-        )}
       </div>
 
+      {refunded && (
+        <p className="mt-2 text-sm text-white/75">
+          Desconta no que gastaram em {refunded.name}. Não conta como entrada no resumo.
+        </p>
+      )}
       {error && <p id={errorId} role="alert" className="mt-3 font-medium text-[#ffd98a]">{error}</p>}
 
       <button
@@ -228,7 +251,7 @@ export function MovementForm({ type, accounts, categories, suggestions, movement
         disabled={saving}
         className="mt-4 min-h-13 w-full rounded-lg bg-coin text-lg font-bold text-note active:brightness-90 disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
-        {saving ? 'A guardar…' : movement ? 'Guardar alterações' : TEXT[type].save}
+        {saving ? 'A guardar…' : movement ? 'Guardar alterações' : TEXT[mode].save}
       </button>
     </form>
   )

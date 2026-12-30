@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import {
   adjustBalance, createAccount, deleteAccount, updateAccount,
-  type Account, type Category, type EntryType, type Suggestion,
+  type Account,
 } from './api'
 import { explain } from './errors'
 import { centsToInput, formatCents, parseBalance } from './money'
@@ -11,15 +11,11 @@ import { Chevron, Sheet } from './ui'
 
 interface Props {
   accounts: Account[]
-  categories: Category[]
-  suggestions: Suggestion[]
   onChanged: () => void
 }
 
-interface NewEntry { title: string; type: EntryType; from?: number; to?: number }
-
-export function Accounts({ accounts, categories, suggestions, onChanged }: Props) {
-  const [entry, setEntry] = useState<NewEntry>()
+export function Accounts({ accounts, onChanged }: Props) {
+  const [transferring, setTransferring] = useState(false)
   const [open, setOpen] = useState<Account | 'new'>()
   const [done, setDone] = useState('')
 
@@ -27,11 +23,9 @@ export function Accounts({ accounts, categories, suggestions, onChanged }: Props
   const hidden = accounts.filter((a) => a.hidden)
   // Meal card money is left out of the total: it cannot pay for everything.
   const total = shown.filter((a) => a.type !== 'meal_card').reduce((sum, a) => sum + a.balance_cents, 0)
-  // Transfers start as a withdrawal, the most common one.
   const bank = shown.find((a) => a.type === 'bank')
   const cash = shown.find((a) => a.type === 'cash')
 
-  const start = (e: NewEntry) => { setDone(''); setEntry(e) }
   const row = (a: Account) => (
     <li key={a.id}>
       <button type="button" onClick={() => { setDone(''); setOpen(a) }} className={`flex min-h-14 w-full items-center gap-2 py-2 text-left active:bg-line ${focusRing}`}>
@@ -46,17 +40,14 @@ export function Accounts({ accounts, categories, suggestions, onChanged }: Props
   )
 
   return (
-    <main className="mx-auto max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
-      <h1 className="text-2xl font-bold">Contas</h1>
+    <main className="mx-auto max-w-xl px-5 pt-5">
+      <h1 className="text-2xl font-bold">Saldos</h1>
       <p className="mt-3 text-soft">Bancos e dinheiro</p>
       <p className="text-4xl font-bold tracking-tight tabular-nums">{formatCents(total)}</p>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className={`flex-1 ${plainButton}`} onClick={() => start({ title: 'Novo rendimento', type: 'income' })}>Rendimento</button>
-        {shown.length > 1 && (
-          <button type="button" className={`flex-1 ${plainButton}`} onClick={() => start({ title: 'Nova transferência', type: 'transfer', from: bank?.id, to: cash?.id })}>Transferir</button>
-        )}
-      </div>
+      {shown.length > 1 && (
+        <button type="button" className={`mt-4 w-full ${plainButton}`} onClick={() => { setDone(''); setTransferring(true) }}>Transferir</button>
+      )}
       <p role="status" className={done ? 'mt-3 font-medium' : ''}>{done}</p>
 
       <ul className="mt-3 divide-y divide-line">{shown.map(row)}</ul>
@@ -68,20 +59,19 @@ export function Accounts({ accounts, categories, suggestions, onChanged }: Props
       )}
       <button type="button" onClick={() => { setDone(''); setOpen('new') }} className={`mt-4 w-full ${plainButton}`}>Nova conta</button>
 
-      {entry && (
-        <Sheet title={entry.title} green onClose={() => setEntry(undefined)}>
+      {transferring && (
+        <Sheet title="Nova transferência" green onClose={() => setTransferring(false)}>
           <MovementForm
-            type={entry.type}
-            from={entry.from}
-            to={entry.to}
+            type="transfer"
+            // Starts as a withdrawal, the most common transfer.
+            from={bank?.id}
+            to={cash?.id}
             accounts={accounts}
-            categories={categories}
-            suggestions={suggestions}
+            categories={[]}
+            suggestions={[]}
             onSaved={(m) => {
-              setEntry(undefined)
-              setDone(m.type === 'transfer'
-                ? `Guardado: ${formatCents(m.amount_cents)}, ${m.account} para ${m.to_account}`
-                : `Guardado: ${m.description || m.category}, ${formatCents(m.amount_cents)}`)
+              setTransferring(false)
+              setDone(`Guardado: ${formatCents(m.amount_cents)}, ${m.account} para ${m.to_account}`)
             }}
           />
         </Sheet>
