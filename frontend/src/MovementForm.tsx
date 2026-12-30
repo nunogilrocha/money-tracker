@@ -4,6 +4,7 @@ import { today } from './dates'
 import { explain } from './errors'
 import { byGroup } from './groups'
 import { centsToInput, parseAmount } from './money'
+import { queueSave } from './outbox'
 import { bestMatch, matches } from './suggest'
 
 interface Props {
@@ -13,6 +14,8 @@ interface Props {
   suggestions: Suggestion[]
   /** The movement to edit. Without it, the form adds a new one. */
   movement?: Movement
+  /** The movement being edited has not reached the server yet. */
+  pending?: boolean
   /** Accounts chosen to start with, for a new movement. */
   from?: number
   to?: number
@@ -29,7 +32,7 @@ const field =
   'w-full min-w-0 rounded-lg bg-white/10 px-3 text-white placeholder:text-white/60 ' +
   'focus-visible:outline-2 focus-visible:outline-coin'
 
-export function MovementForm({ type, accounts, categories, suggestions, movement, from, to, onSaved }: Props) {
+export function MovementForm({ type, accounts, categories, suggestions, movement, pending, from, to, onSaved }: Props) {
   // Kept until the save succeeds, so trying again cannot add it twice.
   const id = useRef(movement?.id ?? crypto.randomUUID())
   const amountInput = useRef<HTMLInputElement>(null)
@@ -74,15 +77,27 @@ export function MovementForm({ type, accounts, categories, suggestions, movement
     setSaving(true)
     setError('')
     try {
-      const saved = await saveMovement(id.current, {
+      const input = {
         type,
         date: date || today(),
         amount_cents: refund ? -cents : cents,
-        description,
+        description: description.trim(),
         category_id: type === 'transfer' ? null : Number(categoryId),
         account_id: Number(accountId),
         to_account_id: type === 'transfer' ? Number(toAccount) : null,
-      })
+      }
+      const nameOf = (list: { id: number; name: string }[], key: number | null) =>
+        list.find((x) => x.id === key)?.name ?? null
+      const saved: Movement = {
+        ...input,
+        id: id.current,
+        category: nameOf(categories, input.category_id),
+        account: nameOf(accounts, input.account_id) ?? '',
+        to_account: nameOf(accounts, input.to_account_id),
+      }
+      // New ones are stored on the phone and sent in the background.
+      if (!movement || pending) queueSave(saved)
+      else await saveMovement(id.current, input)
       if (!movement) {
         id.current = crypto.randomUUID()
         setAmount('')

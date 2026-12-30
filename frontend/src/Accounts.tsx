@@ -84,7 +84,6 @@ export function Accounts({ accounts, categories, suggestions, onChanged }: Props
               setDone(m.type === 'transfer'
                 ? `Guardado: ${formatCents(m.amount_cents)}, ${m.account} para ${m.to_account}`
                 : `Guardado: ${m.description || m.category}, ${formatCents(m.amount_cents)}`)
-              onChanged()
             }}
           />
         </Sheet>

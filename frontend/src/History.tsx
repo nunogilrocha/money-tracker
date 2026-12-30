@@ -5,10 +5,10 @@ import { explain } from './errors'
 import { useApi } from './hooks'
 import { formatCents } from './money'
 import { MovementForm } from './MovementForm'
+import { queueDelete, useOutbox } from './outbox'
+import { PAGE } from './recent'
 import { focusRing, plainButton, textInput } from './styles'
 import { Notice, Sheet } from './ui'
-
-const PAGE = 60
 
 const TYPES = [
   { value: '', label: 'Tudo' },
@@ -52,6 +52,8 @@ export function History({ accounts, categories, version, categoryId, accountId, 
   const [type, setType] = useState(startType ?? '')
   const [limit, setLimit] = useState(PAGE)
   const [editing, setEditing] = useState<Movement>()
+  const { entries } = useOutbox()
+  const waiting = entries.filter((e) => e.movement)
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(text.trim()), 250)
@@ -66,7 +68,9 @@ export function History({ accounts, categories, version, categoryId, accountId, 
   if (period) query.set('period', period)
   const { data, failure, retry } = useApi<MovementPage>(`/movements?${query}`, version)
 
-  const days = [...new Set(data?.items.map((m) => m.date))]
+  // What is waiting is newer than what the server has.
+  const items = data?.items.filter((m) => !entries.some((e) => e.id === m.id)) ?? []
+  const days = [...new Set(items.map((m) => m.date))]
   const filter = [
     categoryId && (categories.find((c) => String(c.id) === categoryId)?.name ?? 'Categoria'),
     accountId && (accounts.find((a) => String(a.id) === accountId)?.name ?? 'Conta'),
@@ -109,8 +113,21 @@ export function History({ accounts, categories, version, categoryId, accountId, 
         </p>
       )}
 
-      {failure && <Notice failure={failure} onRetry={retry} />}
-      {data?.items.length === 0 && (
+      {failure && !data && <Notice failure={failure} onRetry={retry} />}
+      {waiting.length > 0 && (
+        <section className="mt-5">
+          <h2 className="font-semibold text-soft">Por enviar</h2>
+          <ul className="divide-y divide-line">
+            {waiting.map(({ id, movement: m, refused }) => m && (
+              <li key={id}>
+                <Row movement={m} accountId={null} onOpen={() => setEditing(m)}
+                  detail={refused ? 'Não foi aceite. Toca para corrigir a categoria ou a conta.' : undefined} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {data && items.length === 0 && waiting.length === 0 && (
         <p className="mt-6 text-soft">
           {search || filter || type ? 'Nada encontrado.' : 'Ainda não há registos. Começa por uma despesa, no Início.'}
         </p>
@@ -119,21 +136,9 @@ export function History({ accounts, categories, version, categoryId, accountId, 
         <section key={day} className="mt-5">
           <h2 className="font-semibold text-soft">{dayName(day)}</h2>
           <ul className="divide-y divide-line">
-            {data!.items.filter((m) => m.date === day).map((m) => (
+            {items.filter((m) => m.date === day).map((m) => (
               <li key={m.id}>
-                <button
-                  type="button"
-                  onClick={() => setEditing(m)}
-                  className={`flex w-full items-center justify-between gap-4 py-3 text-left active:bg-line ${focusRing}`}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate">{titleOf(m)}</span>
-                    <span className="block truncate text-sm text-soft">{detailOf(m)}</span>
-                  </span>
-                  <span className={`shrink-0 font-semibold tabular-nums ${m.type === 'income' ? 'text-gain' : m.type === 'expense' ? '' : 'text-soft'}`}>
-                    {amountOf(m, accountId)}
-                  </span>
-                </button>
+                <Row movement={m} accountId={accountId} onOpen={() => setEditing(m)} />
               </li>
             ))}
           </ul>
@@ -149,6 +154,7 @@ export function History({ accounts, categories, version, categoryId, accountId, 
         <EditSheet
           key={editing.id}
           movement={editing}
+          pending={waiting.some((e) => e.id === editing.id)}
           accounts={accounts}
           categories={categories}
           onClose={() => setEditing(undefined)}
@@ -159,8 +165,33 @@ export function History({ accounts, categories, version, categoryId, accountId, 
   )
 }
 
-function EditSheet({ movement, accounts, categories, onClose, onChanged }: {
+function Row({ movement: m, accountId, detail, onOpen }: {
   movement: Movement
+  accountId: string | null
+  detail?: string
+  onOpen: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`flex w-full items-center justify-between gap-4 py-3 text-left active:bg-line ${focusRing}`}
+    >
+      <span className="min-w-0">
+        <span className="block truncate">{titleOf(m)}</span>
+        <span className={`block text-sm ${detail ? 'text-alert' : 'truncate text-soft'}`}>{detail ?? detailOf(m)}</span>
+      </span>
+      <span className={`shrink-0 font-semibold tabular-nums ${m.type === 'income' ? 'text-gain' : m.type === 'expense' ? '' : 'text-soft'}`}>
+        {amountOf(m, accountId)}
+      </span>
+    </button>
+  )
+}
+
+function EditSheet({ movement, pending, accounts, categories, onClose, onChanged }: {
+  movement: Movement
+  /** Still on the phone, waiting to be sent. */
+  pending: boolean
   accounts: Account[]
   categories: Category[]
   onClose: () => void
@@ -175,7 +206,8 @@ function EditSheet({ movement, accounts, categories, onClose, onChanged }: {
   const remove = async () => {
     if (!confirm(`Apagar "${titleOf(movement)}", ${formatCents(movement.amount_cents)}?`)) return
     try {
-      await deleteMovement(movement.id)
+      if (pending) queueDelete(movement.id)
+      else await deleteMovement(movement.id)
       onChanged()
     } catch (e) {
       setError(explain(e))
@@ -192,7 +224,7 @@ function EditSheet({ movement, accounts, categories, onClose, onChanged }: {
           </p>
         )
         : (
-          <MovementForm type={type} movement={movement} accounts={accounts} categories={categories} suggestions={[]} onSaved={onChanged} />
+          <MovementForm type={type} movement={movement} pending={pending} accounts={accounts} categories={categories} suggestions={[]} onSaved={onChanged} />
         )}
       <button type="button" onClick={remove} className="mt-2 min-h-12 w-full font-semibold text-[#ffb4a6] focus-visible:outline-2 focus-visible:outline-coin">
         Apagar

@@ -72,7 +72,10 @@ def create_app(settings: Settings, dist: Path = DIST) -> FastAPI:
         root = dist.resolve()
         files = {p.relative_to(root).as_posix(): p for p in root.rglob("*") if p.is_file()}
         if path in files and path != "index.html":
-            return FileResponse(files[path])
+            # Asset names change with their content; everything else is checked every time.
+            fixed = path.startswith("assets/")
+            return FileResponse(files[path], headers={
+                "Cache-Control": "private, max-age=31536000, immutable" if fixed else "no-cache"})
         if path.startswith(("assets/", "public/")) or "index.html" not in files:
             raise HTTPException(404, "Not found")
         # Always revalidate the page, so phones pick up new versions.

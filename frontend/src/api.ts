@@ -89,7 +89,8 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (res.type === 'opaqueredirect' || res.status === 401) throw new LoginNeeded()
-  if (res.status >= 400 && res.status < 500) {
+  // Other errors, such as a server that is down, are worth trying again.
+  if ([400, 404, 409, 413, 422].includes(res.status)) {
     const { detail } = await res.json().catch(() => ({}))
     throw new Refused(typeof detail === 'string' ? detail : '')
   }

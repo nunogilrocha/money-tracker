@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Accounts } from './Accounts'
-import type { Account, Category, Me, Suggestion } from './api'
+import type { Account, Category, Me, MovementPage, Suggestion } from './api'
 import { monthOf, today } from './dates'
 import { History } from './History'
 import { Home } from './Home'
 import { useApi, useRoute } from './hooks'
+import { flush, onSynced, useOutbox } from './outbox'
+import { RECENT } from './recent'
 import { Settings } from './Settings'
+import { SyncBar } from './SyncBar'
 import { Notice } from './ui'
 
 const TABS = [
@@ -23,16 +26,37 @@ export function App() {
   const refresh = useCallback(() => setVersion((v) => v + 1), [])
 
   // Coming back to the app shows what the other person added meanwhile.
+  // It is also a good moment to send what is waiting.
+  const sync = useCallback(() => { void flush(); refresh() }, [refresh])
   useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    void flush()
+    const onVisible = () => { if (document.visibilityState === 'visible') sync() }
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [refresh])
+    addEventListener('online', sync)
+    const stop = onSynced(refresh)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      removeEventListener('online', sync)
+      stop()
+    }
+  }, [refresh, sync])
 
   const me = useApi<Me>('/me', 0)
   const accounts = useApi<Account[]>('/accounts', version)
   const categories = useApi<Category[]>('/categories', version)
   const suggestions = useApi<Suggestion[]>('/suggestions', version)
+
+  // Kept on the phone, so the history also opens without a connection.
+  useApi<MovementPage>(RECENT, version)
+
+  // Phones do not always say when the connection is back, so keep trying.
+  const outbox = useOutbox()
+  const problem = outbox.problem ?? accounts.failure
+  useEffect(() => {
+    if (problem !== 'error') return
+    const timer = setInterval(sync, 20000)
+    return () => clearInterval(timer)
+  }, [problem, sync])
 
   if (!me.data || !accounts.data || !categories.data || !suggestions.data) {
     const all = [me, accounts, categories, suggestions]
@@ -47,7 +71,7 @@ export function App() {
 
   const now = monthOf(today())
   return (
-    <div className="pb-[calc(env(safe-area-inset-bottom)+5.5rem)]">
+    <div className="pb-[calc(env(safe-area-inset-bottom)+8.5rem)]">
       {/* Kept while on other screens, so a half-written expense is not lost. */}
       <div hidden={TABS.some((t) => t.page && t.page === page)}>
         <Home
@@ -58,7 +82,6 @@ export function App() {
           version={version}
           month={month || now}
           onMonth={(m) => setMonth(m === now ? '' : m)}
-          onChanged={refresh}
         />
       </div>
       {page === 'historico' && (
@@ -86,27 +109,30 @@ export function App() {
         <Settings me={me.data} categories={categories.data} onChanged={refresh} />
       )}
 
-      <nav className="fixed inset-x-0 bottom-0 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]">
-        <ul className="mx-auto flex max-w-xl">
-          {TABS.map((t) => {
-            const active = t.page === page
-            return (
-              <li key={t.page} className="flex-1">
-                <a
-                  href={`#/${t.page}`}
-                  aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-15 flex-col items-center justify-center gap-0.5 border-t-3 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coin ${active ? 'border-coin font-bold' : 'border-transparent text-soft'}`}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden className="size-6" fill="none" stroke="currentColor" strokeWidth={active ? 2.25 : 1.75} strokeLinecap="round" strokeLinejoin="round">
-                    <path d={t.icon} />
-                  </svg>
-                  {t.label}
-                </a>
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
+      <div className="fixed inset-x-0 bottom-0">
+        <SyncBar entries={outbox.entries} problem={problem} onHistory={page === 'historico'} onRetry={sync} />
+        <nav className="border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]">
+          <ul className="mx-auto flex max-w-xl">
+            {TABS.map((t) => {
+              const active = t.page === page
+              return (
+                <li key={t.page} className="flex-1">
+                  <a
+                    href={`#/${t.page}`}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex min-h-15 flex-col items-center justify-center gap-0.5 border-t-3 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coin ${active ? 'border-coin font-bold' : 'border-transparent text-soft'}`}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden className="size-6" fill="none" stroke="currentColor" strokeWidth={active ? 2.25 : 1.75} strokeLinecap="round" strokeLinejoin="round">
+                      <path d={t.icon} />
+                    </svg>
+                    {t.label}
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      </div>
     </div>
   )
 }

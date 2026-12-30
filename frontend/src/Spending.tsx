@@ -2,6 +2,7 @@ import type { Summary } from './api'
 import { addMonths, monthName, monthOf, periodName, today } from './dates'
 import type { Failure } from './hooks'
 import { formatCents } from './money'
+import { useOutbox } from './outbox'
 import { focusRing } from './styles'
 import { Chevron, Notice, Segments } from './ui'
 
@@ -22,6 +23,12 @@ interface Props {
 export function Spending({ month, period, yearly, data, failure, stale, retry, onYearly, onMonth }: Props) {
   const step = yearly ? 12 : 1
   const unit = yearly ? 'Ano' : 'Mês'
+  const outbox = useOutbox()
+  // Sending normally takes a moment: only worth a mention when something is wrong.
+  const waiting = outbox.problem
+    ? outbox.entries.reduce((sum, { movement: m }) =>
+      sum + (m?.type === 'expense' && m.date.startsWith(period) ? m.amount_cents : 0), 0)
+    : 0
   const isNow = yearly ? period === today().slice(0, 4) : period === monthOf(today())
   const biggest = Math.max(1, ...(data?.categories.map((c) => c.amount_cents) ?? []))
   const arrow = `grid size-11 place-items-center rounded-lg active:bg-line ${focusRing}`
@@ -46,12 +53,13 @@ export function Spending({ month, period, yearly, data, failure, stale, retry, o
         />
       </div>
 
-      {failure && <Notice failure={failure} onRetry={retry} />}
+      {failure && stale && <Notice failure={failure} onRetry={retry} />}
       {data && !stale && (
         <>
           <p className="mt-2 text-soft">Total gasto</p>
           <p className="text-4xl font-bold tracking-tight tabular-nums">{formatCents(data.total_cents)}</p>
 
+          {waiting !== 0 && <p className="text-sm text-soft">Falta juntar {formatCents(waiting)} por enviar</p>}
           <div className="mt-3 grid grid-cols-2 border-y border-line py-2.5">
             <a href={`#/historico?tipo=income&periodo=${period}`} className={`rounded-md active:bg-line ${focusRing}`}>
               <span className="block text-sm text-soft">Entrou</span>

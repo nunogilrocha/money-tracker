@@ -37,6 +37,7 @@ def make_client(tmp_path, monkeypatch):
     (dist / "assets").mkdir(parents=True)
     (dist / "index.html").write_text("PAGE %APP_NAME%")
     (dist / "assets" / "a.js").write_text("SCRIPT")
+    (dist / "sw.js").write_text("WORKER")
     (tmp_path / "secret.txt").write_text("SECRET")
     (tmp_path / "seed.toml").write_text(SEED)
     monkeypatch.setattr(
@@ -118,6 +119,10 @@ def test_frontend_and_manifest(make_client):
     with make_client() as c:
         assert c.get("/").text == "PAGE Test App"
         assert c.get("/assets/a.js").text == "SCRIPT"
+        assert "immutable" in c.get("/assets/a.js").headers["cache-control"]
+        # A stale service worker would keep phones on an old version.
+        assert c.get("/sw.js").text == "WORKER"
+        assert c.get("/sw.js").headers["cache-control"] == "no-cache"
         assert c.get("/assets/missing.js").status_code == 404
         assert c.get("/public/manifest.webmanifest").json()["name"] == "Test App"
 

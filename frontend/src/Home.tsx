@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { deleteMovement, type Account, type Category, type Movement, type Suggestion, type Summary } from './api'
+import type { Account, Category, Movement, Suggestion, Summary } from './api'
 import { monthOf } from './dates'
 import { useApi } from './hooks'
 import { formatCents } from './money'
 import { MovementForm } from './MovementForm'
+import { queueDelete } from './outbox'
 import { Spending } from './Spending'
 
 interface Props {
@@ -14,24 +15,13 @@ interface Props {
   version: number
   month: string
   onMonth: (month: string) => void
-  onChanged: () => void
 }
 
-export function Home({ appName, accounts, categories, suggestions, version, month, onMonth, onChanged }: Props) {
-  const [last, setLast] = useState<{ expense: Movement; undoFailed?: boolean }>()
+export function Home({ appName, accounts, categories, suggestions, version, month, onMonth }: Props) {
+  const [last, setLast] = useState<Movement>()
   const [yearly, setYearly] = useState(false)
   const period = yearly ? month.slice(0, 4) : month
   const { data, failure, stale, retry } = useApi<Summary>(`/summary?period=${period}`, version)
-
-  const undo = async (expense: Movement) => {
-    try {
-      await deleteMovement(expense.id)
-      setLast(undefined)
-      onChanged()
-    } catch {
-      setLast({ expense, undoFailed: true })
-    }
-  }
 
   return (
     <>
@@ -47,23 +37,20 @@ export function Home({ appName, accounts, categories, suggestions, version, mont
             categories={categories}
             suggestions={suggestions}
             onSaved={(expense) => {
-              setLast({ expense })
+              setLast(expense)
               // Show the period the expense went to, so its effect is visible.
               onMonth(monthOf(expense.date))
-              onChanged()
             }}
           />
           <div role="status">
             {last && (
               <p className="mt-3 flex items-center justify-between gap-3">
                 <span className="min-w-0 truncate">
-                  {last.undoFailed
-                    ? 'Não foi possível anular. Tenta outra vez.'
-                    : `Guardado: ${last.expense.description || last.expense.category}, ${formatCents(last.expense.amount_cents)}`}
+                  Guardado: {last.description || last.category}, {formatCents(last.amount_cents)}
                 </span>
                 <button
                   type="button"
-                  onClick={() => undo(last.expense)}
+                  onClick={() => { queueDelete(last.id); setLast(undefined) }}
                   className="min-h-11 shrink-0 px-2 font-semibold text-coin underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-coin"
                 >
                   Anular
