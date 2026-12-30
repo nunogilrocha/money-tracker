@@ -68,11 +68,20 @@ export function App() {
           categories={categories.data}
           version={version}
           categoryId={params.get('categoria')}
+          accountId={params.get('conta')}
+          startType={params.get('tipo')}
           period={params.get('periodo')}
           onChanged={refresh}
         />
       )}
-      {page === 'contas' && <Accounts accounts={accounts.data} />}
+      {page === 'contas' && (
+        <Accounts
+          accounts={accounts.data}
+          categories={categories.data}
+          suggestions={suggestions.data}
+          onChanged={refresh}
+        />
+      )}
       {page === 'definicoes' && (
         <Settings me={me.data} categories={categories.data} onChanged={refresh} />
       )}

@@ -5,11 +5,12 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
+from accounts import accounts_router
 from auth import AccessAuth
 from categories import categories_router
 from config import ROOT, Settings, load_settings
-from database import connect, prepare
-from movements import ACCOUNT_BALANCES, expenses_router
+from database import prepare
+from movements import movements_router
 
 DIST = ROOT / "frontend" / "dist"
 
@@ -30,14 +31,9 @@ def create_app(settings: Settings, dist: Path = DIST) -> FastAPI:
     def me(email: str = Depends(current_user)):
         return {"email": email, "app_name": settings.app_name}
 
-    @api.get("/accounts")
-    def accounts():
-        with connect(settings.db_file) as db:
-            rows = db.execute(ACCOUNT_BALANCES).fetchall()
-        return [dict(r) for r in rows]
-
+    api.include_router(accounts_router(settings, auth))
     api.include_router(categories_router(settings))
-    api.include_router(expenses_router(settings, auth))
+    api.include_router(movements_router(settings, auth))
 
     @api.api_route("/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
     def unknown_endpoint(path: str):

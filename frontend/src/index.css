@@ -10,6 +10,7 @@
   --color-line: var(--line);
   --color-bar: var(--bar);
   --color-alert: var(--alert);
+  --color-gain: var(--gain);
 }
 
 :root {
@@ -21,6 +22,7 @@
   /* Coin gold, darkened to stand out on light paper. */
   --bar: #b07c08;
   --alert: #a5341f;
+  --gain: #17704b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -31,6 +33,7 @@
     --line: #28443b;
     --bar: #c08c0c;
     --alert: #ff9d88;
+    --gain: #7fd3a8;
   }
 }
 

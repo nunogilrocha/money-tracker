@@ -10,6 +10,10 @@ export const formatCents = (cents: number) => euros.format(cents / 100)
 export const centsToInput = (cents: number) =>
   `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`
 
+/** Read a typed balance, which can be zero, into cents. */
+export const parseBalance = (text: string) =>
+  /^[0\s€]*([.,]0{0,2})?[\s€]*$/.test(text) && text.includes('0') ? 0 : parseAmount(text)
+
 /**
  * Read a typed amount into cents, or null if it is not a valid positive amount.
  * Accepts "12", "12,5", "12.50" and "1.234,56".

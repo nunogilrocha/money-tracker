@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { deleteExpense, type Account, type Category, type Expense, type Suggestion, type Summary } from './api'
+import { deleteMovement, type Account, type Category, type Movement, type Suggestion, type Summary } from './api'
 import { monthOf } from './dates'
-import { ExpenseForm } from './ExpenseForm'
 import { useApi } from './hooks'
 import { formatCents } from './money'
+import { MovementForm } from './MovementForm'
 import { Spending } from './Spending'
 
 interface Props {
@@ -18,14 +18,14 @@ interface Props {
 }
 
 export function Home({ appName, accounts, categories, suggestions, version, month, onMonth, onChanged }: Props) {
-  const [last, setLast] = useState<{ expense: Expense; undoFailed?: boolean }>()
+  const [last, setLast] = useState<{ expense: Movement; undoFailed?: boolean }>()
   const [yearly, setYearly] = useState(false)
   const period = yearly ? month.slice(0, 4) : month
   const { data, failure, stale, retry } = useApi<Summary>(`/summary?period=${period}`, version)
 
-  const undo = async (expense: Expense) => {
+  const undo = async (expense: Movement) => {
     try {
-      await deleteExpense(expense.id)
+      await deleteMovement(expense.id)
       setLast(undefined)
       onChanged()
     } catch {
@@ -41,7 +41,8 @@ export function Home({ appName, accounts, categories, suggestions, version, mont
             <img src="/public/icon-192.png" alt="" className="size-7 rounded-md" />
             {appName}
           </h1>
-          <ExpenseForm
+          <MovementForm
+            type="expense"
             accounts={accounts}
             categories={categories}
             suggestions={suggestions}

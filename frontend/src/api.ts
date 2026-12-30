@@ -8,6 +8,8 @@ export interface Account {
   name: string
   type: 'bank' | 'meal_card' | 'cash'
   balance_cents: number
+  hidden: boolean
+  used: boolean
 }
 
 export interface Category {
@@ -20,33 +22,42 @@ export interface Category {
   used: number
 }
 
-export interface ExpenseInput {
+export type EntryType = 'expense' | 'income' | 'transfer'
+
+export interface MovementInput {
+  type: EntryType
   date: string
   amount_cents: number
   description: string
-  category_id: number
+  category_id: number | null
   account_id: number
+  to_account_id: number | null
 }
 
-export interface Expense extends ExpenseInput {
+export interface Movement extends Omit<MovementInput, 'type'> {
   id: string
-  category: string
+  type: EntryType | 'adjustment'
+  category: string | null
   account: string
+  to_account: string | null
 }
 
-export interface ExpensePage {
-  items: Expense[]
+export interface MovementPage {
+  items: Movement[]
   has_more: boolean
 }
 
 export interface Summary {
+  /** Spending, without transfers or adjustments. */
   total_cents: number
+  income_cents: number
   /** Spending in each of the 12 months. Only for a year. */
   months?: number[]
   categories: { id: number; name: string; amount_cents: number; count: number }[]
 }
 
 export interface Suggestion {
+  type: 'expense' | 'income'
   description: string
   category_id: number
   account_id: number
@@ -87,8 +98,8 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
 }
 
 export const get = <T>(path: string) => request<T>(path)
-export const saveExpense = (id: string, expense: ExpenseInput) =>
-  request<Expense>(`/expenses/${id}`, 'PUT', expense)
+export const saveMovement = (id: string, movement: MovementInput) =>
+  request<Movement>(`/movements/${id}`, 'PUT', movement)
 export const createCategory = (c: Pick<Category, 'kind' | 'name' | 'group_name'>) =>
   request<{ id: number }>('/categories', 'POST', c)
 export const updateCategory = (id: number, c: Pick<Category, 'name' | 'group_name' | 'hidden'>) =>
@@ -98,4 +109,11 @@ export const orderCategories = (ids: number[]) =>
 export const mergeCategory = (id: number, into: number) =>
   request<void>(`/categories/${id}/merge`, 'POST', { into_id: into })
 export const deleteCategory = (id: number) => request<void>(`/categories/${id}`, 'DELETE')
-export const deleteExpense = (id: string) => request<void>(`/expenses/${id}`, 'DELETE')
+export const deleteMovement = (id: string) => request<void>(`/movements/${id}`, 'DELETE')
+export const createAccount = (a: Pick<Account, 'name' | 'type' | 'balance_cents'>) =>
+  request<{ id: number }>('/accounts', 'POST', a)
+export const updateAccount = (id: number, a: Pick<Account, 'name' | 'hidden'>) =>
+  request<void>(`/accounts/${id}`, 'PUT', a)
+export const deleteAccount = (id: number) => request<void>(`/accounts/${id}`, 'DELETE')
+export const adjustBalance = (id: number, movementId: string, balance_cents: number) =>
+  request<void>(`/accounts/${id}/adjust`, 'POST', { movement_id: movementId, balance_cents })

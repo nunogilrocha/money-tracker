@@ -2,6 +2,7 @@ import type { Summary } from './api'
 import { addMonths, monthName, monthOf, periodName, today } from './dates'
 import type { Failure } from './hooks'
 import { formatCents } from './money'
+import { focusRing } from './styles'
 import { Chevron, Notice, Segments } from './ui'
 
 interface Props {
@@ -18,14 +19,12 @@ interface Props {
   onMonth: (month: string) => void
 }
 
-const focus = 'focus-visible:outline-2 focus-visible:outline-bar'
-
 export function Spending({ month, period, yearly, data, failure, stale, retry, onYearly, onMonth }: Props) {
   const step = yearly ? 12 : 1
   const unit = yearly ? 'Ano' : 'Mês'
   const isNow = yearly ? period === today().slice(0, 4) : period === monthOf(today())
   const biggest = Math.max(1, ...(data?.categories.map((c) => c.amount_cents) ?? []))
-  const arrow = `grid size-11 place-items-center rounded-lg active:bg-line ${focus}`
+  const arrow = `grid size-11 place-items-center rounded-lg active:bg-line ${focusRing}`
 
   return (
     <main className="mx-auto max-w-xl px-5">
@@ -53,6 +52,17 @@ export function Spending({ month, period, yearly, data, failure, stale, retry, o
           <p className="mt-2 text-soft">Total gasto</p>
           <p className="text-4xl font-bold tracking-tight tabular-nums">{formatCents(data.total_cents)}</p>
 
+          <div className="mt-3 grid grid-cols-2 border-y border-line py-2.5">
+            <a href={`#/historico?tipo=income&periodo=${period}`} className={`rounded-md active:bg-line ${focusRing}`}>
+              <span className="block text-sm text-soft">Entrou</span>
+              <span className="font-semibold tabular-nums">{formatCents(data.income_cents)}</span>
+            </a>
+            <p className="border-l border-line pl-4">
+              <span className="block text-sm text-soft">Balanço</span>
+              <span className="font-semibold tabular-nums">{formatCents(data.income_cents - data.total_cents)}</span>
+            </p>
+          </div>
+
           {data.months && data.categories.length > 0 && (
             <Months
               year={period}
@@ -73,7 +83,7 @@ export function Spending({ month, period, yearly, data, failure, stale, retry, o
               <li key={c.id}>
                 <a
                   href={`#/historico?categoria=${c.id}&periodo=${period}`}
-                  className={`block rounded-md py-2.5 active:bg-line ${focus}`}
+                  className={`block rounded-md py-2.5 active:bg-line ${focusRing}`}
                 >
                   <span className="flex justify-between gap-4">
                     <span className="min-w-0 truncate">{c.name}</span>
@@ -122,7 +132,7 @@ function Months({ year, months, onOpen }: { year: string; months: number[]; onOp
                 onClick={() => onOpen(month)}
                 aria-label={`${name}, ${formatCents(cents)}`}
                 title={`${name}: ${formatCents(cents)}`}
-                className={`group flex w-full flex-col items-center rounded-md ${focus}`}
+                className={`group flex w-full flex-col items-center rounded-md ${focusRing}`}
               >
                 <span className="flex h-28 w-full items-end justify-center">
                   <span

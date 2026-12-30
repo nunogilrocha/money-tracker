@@ -1,6 +1,6 @@
 import pytest
 from test_app import make_client, token  # noqa: F401
-from test_expenses import EATING_OUT, GROCERIES, SALARY, client, items, save  # noqa: F401
+from test_movements import EATING_OUT, GROCERIES, SALARY, client, items, save  # noqa: F401
 
 
 def categories(client, kind="expense"):  # noqa: F811

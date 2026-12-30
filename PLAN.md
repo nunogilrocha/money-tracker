@@ -4,7 +4,7 @@ A simple family expense tracker, used from two phones (Android and iPhone).
 
 **Goal:** log an expense on the spot, in a few seconds. Every feature is judged by whether it keeps that fast.
 
-Status: steps 1 to 4 of the build order are done.
+Status: steps 1 to 5 of the build order are done.
 
 ## Version 1
 

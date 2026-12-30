@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addMonths, dayName, monthName } from './dates'
 import { byGroup, moveCategory, moveGroup } from './groups'
-import { centsToInput, parseAmount } from './money'
+import { centsToInput, parseAmount, parseBalance } from './money'
 import { bestMatch, matches } from './suggest'
 
 describe('parseAmount', () => {
@@ -12,6 +12,10 @@ describe('parseAmount', () => {
 
   it.each(['', '0', '0,00', ',', '-5', 'abc', '12,345', '1,2,3', '1.23.4', '1000001'])(
     'refuses "%s"', (text) => expect(parseAmount(text)).toBeNull())
+
+  it('accepts zero only as a balance', () => {
+    expect(['0', '0,00', '12,5', '', 'x', ','].map(parseBalance)).toEqual([0, 0, 1250, null, null, null])
+  })
 
   it('reads back what the edit form shows', () => {
     for (const cents of [1, 29, 1250, 123456]) expect(parseAmount(centsToInput(cents))).toBe(cents)
@@ -32,7 +36,7 @@ describe('dates', () => {
 })
 
 describe('suggestions', () => {
-  const s = (description: string) => ({ description, category_id: 1, account_id: 1, count: 1 })
+  const s = (description: string) => ({ type: 'expense' as const, description, category_id: 1, account_id: 1, count: 1 })
   const all = [s('Continente'), s('Farmácia'), s('Via Verde'), s('Conta')]
   it('ignores accents and offers matches', () => {
     expect(matches('farmac', all)).toEqual([all[1]])
