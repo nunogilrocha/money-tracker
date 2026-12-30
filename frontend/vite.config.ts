@@ -11,7 +11,7 @@ function serviceWorker(): Plugin {
     apply: 'build',
     enforce: 'post',
     generateBundle(_, bundle) {
-      const files = [...Object.keys(bundle).filter((f) => f.startsWith('assets/')), 'public/icon-192.png']
+      const files = [...Object.keys(bundle).filter((f) => f.startsWith('assets/')), 'public/icon-192.png', 'public/icon-512.png']
         .map((f) => `/${f}`)
         .sort()
       const template = readFileSync(new URL('sw.template.js', import.meta.url), 'utf8')

@@ -82,3 +82,11 @@ export function Chevron({ to }: { to: 'left' | 'right' | 'up' | 'down' }) {
     </svg>
   )
 }
+
+export function TabIcon({ path, bold = false }: { path: string; bold?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth={bold ? 2.25 : 1.75} strokeLinecap="round" strokeLinejoin="round">
+      <path d={path} />
+    </svg>
+  )
+}

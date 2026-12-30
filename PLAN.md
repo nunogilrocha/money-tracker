@@ -8,7 +8,8 @@ Status: steps 1 to 6 of the build order are done.
 
 ## Version 1
 
-1. **Register:** the screen the app opens on. A switch chooses between an expense and money in. Amount and description. Category and account are suggested from the last similar entry; the date defaults to today.
+0. **Menu:** the first screen, with the app symbol and links to every other screen.
+1. **Register:** a switch chooses between an expense and money in. Amount and description. Category and account are suggested from the last similar entry; the date defaults to today.
 2. **Summary:** spending by category for the month or year, with income and balance.
 3. **History:** search, edit and delete.
 4. **Balances:** accounts with their current balance, transfers and corrections.

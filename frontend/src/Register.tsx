@@ -28,7 +28,7 @@ export function Register({ accounts, categories, suggestions, recent, onChanged 
   return (
     <>
       <div className="bg-note text-white">
-        <div className="mx-auto max-w-xl px-5 pb-5">
+        <div className="mx-auto max-w-xl px-5 pt-4 pb-5">
           <h1 className="sr-only">Registar</h1>
           <MovementForm
             type="expense"
@@ -53,7 +53,6 @@ export function Register({ accounts, categories, suggestions, recent, onChanged 
             )}
           </div>
         </div>
-        <div className="coin-edge" />
       </div>
 
       {latest.length > 0 && (

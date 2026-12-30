@@ -4,21 +4,15 @@ import type { Account, Category, Me, MovementPage, Suggestion, Summary as Summar
 import { monthOf, today } from './dates'
 import { History } from './History'
 import { useApi, useRoute } from './hooks'
+import { Menu } from './Menu'
 import { flush, onSynced, useOutbox } from './outbox'
 import { RECENT } from './recent'
 import { Register } from './Register'
 import { Settings } from './Settings'
 import { Summary } from './Summary'
 import { SyncBar } from './SyncBar'
-import { Notice } from './ui'
-
-const TABS = [
-  { page: '', label: 'Registar', icon: 'M12 8v8M8 12h8M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17' },
-  { page: 'resumo', label: 'Resumo', icon: 'M5 20v-6M12 20V5M19 20V10' },
-  { page: 'historico', label: 'Histórico', icon: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' },
-  { page: 'saldos', label: 'Saldos', icon: 'M4 7h15v12H4zM4 7l11-3v3M15.5 13h.01' },
-  { page: 'definicoes', label: 'Definições', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4' },
-]
+import { TABS } from './tabs'
+import { Notice, TabIcon } from './ui'
 
 export function App() {
   const route = useRoute()
@@ -81,19 +75,21 @@ export function App() {
   }
 
   return (
-    <div className="pb-[calc(env(safe-area-inset-bottom)+8.5rem)]">
-      <header className="bg-note text-white">
-        <div className="mx-auto max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+0.25rem)] pb-1">
-          <a href="#/" className="inline-flex min-h-12 items-center gap-2.5 text-lg font-semibold focus-visible:outline-2 focus-visible:outline-coin">
-            <img src="/public/icon-192.png" alt="" className="size-8 rounded-md" />
-            {me.data.app_name}
-          </a>
-        </div>
-        {page !== '' && <div className="coin-edge" />}
-      </header>
+    <div className={page === '' ? '' : 'pb-[calc(env(safe-area-inset-bottom)+8.5rem)]'}>
+      {page === '' ? <Menu appName={me.data.app_name} /> : (
+        <header className="bg-note text-white">
+          <div className="mx-auto max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+0.25rem)] pb-1">
+            <a href="#/" className="inline-flex min-h-12 items-center gap-2.5 text-lg font-semibold focus-visible:outline-2 focus-visible:outline-coin">
+              <img src="/public/icon-192.png" alt="" className="size-8 rounded-md" />
+              {me.data.app_name}
+            </a>
+          </div>
+          <div className="coin-edge" />
+        </header>
+      )}
 
       {/* Kept while on other screens, so a half-written expense is not lost. */}
-      <div hidden={page !== ''}>
+      <div hidden={page !== 'registar'}>
         <Register
           accounts={accounts.data}
           categories={categories.data}
@@ -136,27 +132,27 @@ export function App() {
 
       <div className="fixed inset-x-0 bottom-0">
         <SyncBar entries={outbox.entries} problem={problem} onHistory={page === 'historico'} onRetry={sync} />
-        <nav className="border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]">
-          <ul className="mx-auto flex max-w-xl">
-            {TABS.map((t) => {
-              const active = t.page === page
-              return (
-                <li key={t.page} className="min-w-0 flex-1">
-                  <a
-                    href={`#/${t.page}`}
-                    aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-15 flex-col items-center justify-center gap-0.5 border-t-3 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coin ${active ? 'border-coin font-bold' : 'border-transparent text-soft'}`}
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden className="size-6" fill="none" stroke="currentColor" strokeWidth={active ? 2.25 : 1.75} strokeLinecap="round" strokeLinejoin="round">
-                      <path d={t.icon} />
-                    </svg>
-                    {t.label}
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
+        {page !== '' && (
+          <nav className="border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]">
+            <ul className="mx-auto flex max-w-xl">
+              {TABS.map((t) => {
+                const active = t.page === page
+                return (
+                  <li key={t.page} className="min-w-0 flex-1">
+                    <a
+                      href={`#/${t.page}`}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex min-h-15 flex-col items-center justify-center gap-0.5 border-t-3 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coin ${active ? 'border-coin font-bold' : 'border-transparent text-soft'}`}
+                    >
+                      <TabIcon path={t.icon} bold={active} />
+                      {t.label}
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+        )}
       </div>
     </div>
   )
